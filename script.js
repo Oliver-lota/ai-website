@@ -128,6 +128,70 @@ const bars = BARS.slice();
 const states = new Map(); // bar -> priceNow(...) núna
 let sorted = bars;
 
+// ---------- Leit, aldur verðs, niðurtalning, vegalengd ----------
+
+// Gerir texta samanburðarhæfan: lágstafir, án broddstafa (ö→o, á→a), og
+// íslenskir sérstafir skrifaðir með latneskum stöfum (þ→th, ð→d, æ→ae).
+const norm = (s) =>
+  s.toLowerCase()
+    .replace(/þ/g, "th").replace(/ð/g, "d").replace(/æ/g, "ae")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+let query = "";
+const matches = (bar) => !query || norm(`${bar.name} ${bar.address}`).includes(query);
+
+// Dagsetning í dag á Íslandi (YYYY-MM-DD)
+const todayIs = () => new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
+const OLD_AFTER_DAYS = 180;
+
+// Aldur verðs út frá bar.updated; null ef verð er óstaðfest.
+function priceAge(bar) {
+  if (!bar.updated) return null;
+  const days = Math.round((Date.parse(todayIs()) - Date.parse(bar.updated)) / 86400000);
+  let text;
+  if (days <= 0) text = "í dag";
+  else if (days === 1) text = "í gær";
+  else if (days < 14) text = `fyrir ${days} dögum`;
+  else if (days < 60) text = `fyrir ${Math.floor(days / 7)} vikum`;
+  else text = `fyrir ${Math.floor(days / 30)} mánuðum`;
+  return { days, text, old: days > OLD_AFTER_DAYS };
+}
+
+// „eftir 25 mín.“ / „eftir 2 klst. 10 mín.“
+function inText(mins) {
+  if (mins < 60) return `eftir ${mins} mín.`;
+  const h = Math.floor(mins / 60);
+  const r = mins % 60;
+  return `eftir ${h} klst.${r ? ` ${r} mín.` : ""}`;
+}
+
+// Staðsetning notanda (aðeins í vafranum, hvergi send)
+let userPos = null; // { lat, lng }
+let sortMode = "price";
+
+function distanceM(bar) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(bar.lat - userPos.lat);
+  const dLng = rad(bar.lng - userPos.lng);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(userPos.lat)) * Math.cos(rad(bar.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+// Fjarlægð í beinni línu, námunduð
+function distText(bar) {
+  if (!userPos) return "";
+  const m = distanceM(bar);
+  if (m < 1000) return `~${Math.round(m / 10) * 10} m`;
+  return `~${(m / 1000).toFixed(1).replace(".", ",")} km`;
+}
+
+// Leiðsögn í kortaforriti. Leitað er eftir nafni og heimilisfangi (ekki hnitum),
+// því hnit sumra bara eru áætluð.
+const mapsQuery = (bar) => encodeURIComponent(`${bar.name}, ${bar.address}, Reykjavík`);
+const googleMapsUrl = (bar) => `https://www.google.com/maps/dir/?api=1&destination=${mapsQuery(bar)}&travelmode=walking`;
+const appleMapsUrl = (bar) => `https://maps.apple.com/?daddr=${mapsQuery(bar)}&dirflg=w`;
+
 // ---------- Kort (teiknað sjálft, engin utanaðkomandi tenging) ----------
 // Götu- og strandgögn koma úr mapdata.js (OpenStreetMap). Hnit eru færð í
 // metra frá miðju og teiknuð sem SVG.
@@ -306,11 +370,45 @@ function popupContent(bar) {
   }
   if (st.kind !== "happy") {
     const next = nextHappyToday(bar, now);
-    if (next && next.price != null) addLine(`Happy hour í dag kl. ${next.from}–${next.to}: ${fmt(next.price)} kr.`, "hh");
+    if (next && next.price != null) {
+      addLine(`Happy hour í dag kl. ${next.from}–${next.to}: ${fmt(next.price)} kr. (byrjar ${inText(toMin(next.from) - now.min)})`, "hh");
+    }
   }
   addLine(bar.hh ? `Happy hour: ${bar.hh}` : "");
   addLine(bar.note, "upd");
-  addLine(bar.updated ? `Heimild: ${bar.source}, ${bar.updated}` : "Engin staðfest verð enn", "upd");
+  const age = priceAge(bar);
+  if (age) {
+    addLine(`Heimild: ${bar.source}, ${bar.updated} (staðfest ${age.text}${age.old ? " – gamalt verð" : ""})`, age.old ? "upd old" : "upd");
+  } else {
+    addLine("Engin staðfest verð enn", "upd");
+  }
+  if (userPos) addLine(`Fjarlægð frá þér: ${distText(bar)} (í beinni línu)`, "upd");
+
+  const links = document.createElement("div");
+  links.className = "map-links";
+  [["Google Maps", googleMapsUrl(bar)], ["Apple Maps", appleMapsUrl(bar)]].forEach(([label, url]) => {
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = `🧭 ${label}`;
+    links.append(a);
+  });
+  popup.append(links);
+}
+
+// Sprettglugginn er festur fyrir ofan merkið; hæðin fer eftir efninu.
+function placePopup() {
+  if (popup.hidden) return;
+  const pinY = popupItem.y * view.s + mapEl.clientHeight / 2 - view.cy * view.s;
+  popup.style.maxHeight = "none";
+  const need = popup.offsetHeight + 18;
+  const below = pinY < need && mapEl.clientHeight - pinY >= pinY;
+  // Ef efnið kemst ekki fyrir fær glugginn skrunstiku í stað þess að skerast af.
+  const room = Math.max(120, (below ? mapEl.clientHeight - pinY : pinY) - 26);
+  popup.style.maxHeight = `${room}px`;
+  const h = Math.min(popup.offsetHeight, room);
+  popup.style.marginTop = below ? "18px" : `${-(h + 18)}px`;
 }
 
 const pinOf = new Map(); // bar -> { button, item }
@@ -328,6 +426,7 @@ function select(bar) {
   popupItem.x = pin.item.x;
   popupItem.y = pin.item.y;
   popup.hidden = false;
+  placePopup();
   render();
 }
 
@@ -362,16 +461,21 @@ function refresh() {
     if (ta) return a.name.localeCompare(b.name, "is");
     return perLiter(a, sa) - perLiter(b, sb);
   });
+  if (sortMode === "dist" && userPos) sorted.sort((a, b) => distanceM(a) - distanceM(b));
+
+  const visible = sorted.filter(matches);
+  if (selected && !matches(selected)) select(null);
 
   sorted.forEach((bar, rank) => {
     const st = states.get(bar);
     const { button } = pinOf.get(bar);
+    button.hidden = !matches(bar);
     button.className = `price-pin ${colorOf(bar, st)}${st.kind === "happy" ? " happy" : ""}${bar === selected ? " selected" : ""}`;
     button.textContent = pinText(st);
     button.style.zIndex = String(bars.length - rank);
   });
 
-  const rows = sorted.map((bar) => {
+  const rows = visible.map((bar) => {
     const st = states.get(bar);
     const row = document.createElement("button");
     row.type = "button";
@@ -383,7 +487,7 @@ function refresh() {
     name.textContent = bar.name;
     const meta = document.createElement("span");
     meta.className = "meta";
-    meta.textContent = bar.address;
+    meta.textContent = userPos ? `${bar.address} · ${distText(bar)}` : bar.address;
     left.append(name, document.createElement("br"), meta);
 
     const right = document.createElement("span");
@@ -398,7 +502,8 @@ function refresh() {
       sub.style.fontWeight = "600";
     } else if (st.kind === "regular") {
       right.textContent = `${fmt(st.price)} kr.`;
-      sub.textContent = "venjulegt verð";
+      const age = priceAge(bar);
+      sub.textContent = age ? `venjulegt verð · ${age.text}${age.old ? " (gamalt)" : ""}` : "venjulegt verð";
     } else {
       right.textContent = "Verð óþekkt";
       right.style.fontWeight = "500";
@@ -406,6 +511,15 @@ function refresh() {
       sub.textContent = `dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`;
     }
     right.append(sub);
+    if (st.kind !== "happy") {
+      const next = nextHappyToday(bar, now);
+      if (next && next.price != null) {
+        const soon = document.createElement("span");
+        soon.className = "per-l hh-soon";
+        soon.textContent = `happy hour byrjar ${inText(toMin(next.from) - now.min)}`;
+        right.append(soon);
+      }
+    }
 
     row.append(left, right);
     row.addEventListener("click", () => {
@@ -417,6 +531,12 @@ function refresh() {
     });
     return row;
   });
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Enginn bar fannst.";
+    rows.push(empty);
+  }
   listEl.replaceChildren(...rows);
 
   const n = bars.filter((b) => states.get(b).kind === "happy").length;
@@ -426,8 +546,59 @@ function refresh() {
     ? `Kl. ${hh}:${mm}: ${n} ${n === 1 ? "bar er" : "barir eru"} á happy hour-verði núna.`
     : `Kl. ${hh}:${mm}: enginn bar á happy hour-verði núna.`;
 
-  if (selected) popupContent(selected);
+  if (selected) {
+    popupContent(selected);
+    placePopup();
+  }
 }
+
+// Leit, röðun og staðsetning
+const searchEl = document.getElementById("search");
+const sortEl = document.getElementById("sort");
+const locateEl = document.getElementById("locate");
+const locStatusEl = document.getElementById("loc-status");
+
+searchEl.addEventListener("input", () => {
+  query = norm(searchEl.value.trim());
+  refresh();
+});
+sortEl.addEventListener("change", () => {
+  sortMode = sortEl.value;
+  refresh();
+});
+
+let meItem = null;
+locateEl.addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    locStatusEl.textContent = "Vafrinn styður ekki staðsetningu.";
+    return;
+  }
+  locStatusEl.textContent = "Næ í staðsetningu…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (!meItem) {
+        const el = document.createElement("div");
+        el.className = "me-dot";
+        el.title = "Þú ert hér";
+        meItem = addItem(el, userPos.lng, userPos.lat);
+      } else {
+        [meItem.x, meItem.y] = project([userPos.lng, userPos.lat]);
+      }
+      const far = Math.min(...bars.map(distanceM)) > 5000;
+      locStatusEl.textContent = far ? "Þú virðist vera langt frá miðbænum." : "Staðsetning fundin.";
+      sortEl.querySelector('[value="dist"]').disabled = false;
+      sortMode = "dist";
+      sortEl.value = "dist";
+      refresh();
+      render();
+    },
+    (err) => {
+      locStatusEl.textContent = err.code === 1 ? "Leyfi vantar fyrir staðsetningu." : "Gat ekki sótt staðsetningu.";
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+  );
+});
 
 refresh();
 // Uppfæra á hverri mínútu (athugað á sekúndu fresti)
