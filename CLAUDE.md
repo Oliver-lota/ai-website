@@ -28,6 +28,7 @@
 | `script.js` | Klukka, verðlógík, opnunartími, leit, vegalengd, SVG-kort (drag, þysjun, tveggja fingra þysjun), listi, sprettgluggi/kortaspjald |
 | `bars.js` | Gögn `BARS` (48 barir). Reitir eru útskýrðir efst í skránni |
 | `mapdata.js` | Götur, strönd, vötn, garðar úr OpenStreetMap (**búið til**, ekki handskrifað). Skriptan `build_map.py` sem bjó það til er týnd |
+| `labels.js` | Götuheiti (snúin eftir götu), kennileiti, hótel og Tjörnin úr OpenStreetMap (hnit sótt með Overpass 10. des. 2026, ekki ágiskuð). Sýnileiki fer eftir þysjun (`minS` í `script.js`) |
 | `tools/collect.py` + `tools/sources.json` | Verðsöfnun af kyrrstæðum vefsíðum (sjá neðar) |
 | `tools/out/` | Úttak (`candidates.json`, `research_*.json`); **ekki í git** (`.gitignore`) |
 | `.claude/launch.json` | Stilling `site` fyrir prófunarþjón (ekki í git) |

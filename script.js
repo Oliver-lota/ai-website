@@ -380,6 +380,29 @@ LANDMARKS.forEach((l) => {
   addItem(el, l.lng, l.lat);
 });
 
+// Götuheiti, fleiri kennileiti, hótel og Tjörnin (labels.js). minS = minnsta
+// þysjun þar sem merkið sést, svo kortið verði ekki ofhlaðið þegar það er langt úti.
+const STREET_MIN_S = { 1: 0.25, 2: 0.36, 3: 0.8 };
+const LANDMARK_MIN_S = { 1: 0.25, 2: 0.36, 3: 0.8 };
+function addLabel(text, cls, lng, lat, minS, rot) {
+  const el = document.createElement("div");
+  el.className = cls;
+  el.textContent = text;
+  const item = addItem(el, lng, lat);
+  item.minS = minS;
+  item.rot = rot || 0;
+}
+MAPLABELS.streets.forEach(([name, lng, lat, dx, dy, imp]) => {
+  // Stefna götunnar á skjá, snúið svo textinn sé alltaf læsilegur (ekki á hvolfi)
+  let ang = (Math.atan2(-dy * M_PER_LAT, dx * M_PER_LNG) * 180) / Math.PI;
+  if (ang > 90) ang -= 180;
+  if (ang < -90) ang += 180;
+  addLabel(name, "street-label", lng, lat, STREET_MIN_S[imp], ang);
+});
+MAPLABELS.landmarks.forEach(([name, lng, lat, imp]) => addLabel(name, "landmark", lng, lat, LANDMARK_MIN_S[imp]));
+MAPLABELS.hotels.forEach(([name, lng, lat]) => addLabel("🏨 " + name, "hotel-label", lng, lat, 0.36));
+MAPLABELS.water.forEach(([name, lng, lat]) => addLabel(name, "water-label", lng, lat, 0.25));
+
 let selected = null;
 const popup = document.createElement("div");
 popup.className = "popup";
@@ -396,7 +419,15 @@ function render() {
   world.setAttribute("transform", `translate(${tx} ${ty}) scale(${view.s})`);
   svg.style.setProperty("--z", clamp(Math.sqrt(view.s / 0.6), 0.8, 3.5).toFixed(2));
   items.forEach((it) => {
-    it.el.style.transform = `translate(${(it.x * view.s + tx).toFixed(1)}px, ${(it.y * view.s + ty).toFixed(1)}px)`;
+    if (it.minS) {
+      const show = view.s >= it.minS;
+      if (show === !!it.hidden) {
+        it.hidden = !show;
+        it.el.style.display = show ? "" : "none";
+      }
+      if (!show) return;
+    }
+    it.el.style.transform = `translate(${(it.x * view.s + tx).toFixed(1)}px, ${(it.y * view.s + ty).toFixed(1)}px)${it.rot ? ` rotate(${it.rot.toFixed(1)}deg)` : ""}`;
   });
 }
 

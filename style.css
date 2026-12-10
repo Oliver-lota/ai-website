@@ -137,6 +137,34 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
   text-shadow: 0 0 3px #fff, 0 0 3px #fff;
 }
 
+.street-label {
+  translate: -50% -50%;
+  white-space: nowrap;
+  font-size: .68rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+  color: #6b7280;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+}
+.hotel-label {
+  translate: -50% -50%;
+  white-space: nowrap;
+  font-size: .68rem;
+  font-weight: 600;
+  color: #6d5a8a;
+  background: rgba(255, 255, 255, .8);
+  border-radius: 999px;
+  padding: .05rem .4rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+.water-label {
+  translate: -50% -50%;
+  font-size: .8rem;
+  font-style: italic;
+  color: #4a86b8;
+  text-shadow: 0 0 3px #d8ecfb;
+}
+
 .zoom-controls {
   position: absolute;
   right: .6rem;
