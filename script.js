@@ -32,8 +32,26 @@ function formatDate(now) {
 const timeEl = document.getElementById("time");
 const dateEl = document.getElementById("date");
 
+const minutesEl = document.getElementById("minutes");
+
+// Jólin hefjast kl. 18:00 á aðfangadag. Ísland er á UTC+0 allt árið,
+// svo Date.UTC gefur réttan tíma.
+function minutesToChristmas(now) {
+  let target = Date.UTC(now.getUTCFullYear(), 11, 24, 18, 0, 0);
+  if (now.getTime() >= target) {
+    target = Date.UTC(now.getUTCFullYear() + 1, 11, 24, 18, 0, 0);
+  }
+  return Math.ceil((target - now.getTime()) / 60000);
+}
+
+// Þúsundaskil með punkti, t.d. 20.160
+function formatNumber(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 function tick() {
   const now = new Date();
+  minutesEl.textContent = formatNumber(minutesToChristmas(now));
   timeEl.textContent = timeFormat.format(now);
   dateEl.textContent = formatDate(now);
 }
