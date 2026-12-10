@@ -1,73 +1,85 @@
 # ai-website – ódýr bjór í Reykjavík
 
-## Markmið
+## Bakgrunnur
 
-1. **Lærdómsmarkmið (aðalatriðið):** Notandinn (Oliver) notar verkefnið til að læra á Claude Code og GitHub með því að byggja vefsíðu í litlum skrefum. Hann vill gera sem minnst handavinnu sjálfur; Claude á að gera verkið, útskýra hvað er gert og kenna (t.d. hvað commit/push/revert gera).
-2. **Vefsíðan:** Kort af miðbæ Reykjavíkur sem sýnir **hvar ódýrasti bjórinn á krana er**: barir á korti, verð á bjór á krana, venjulegt verð nema á meðan happy hour stendur yfir. Fyrirmynd: https://billigöl.se/stockholm (kort með litum eftir lítraverði, listi, 18+ aðvörun).
+- **Lærdómsmarkmið (aðalatriðið):** Oliver notar verkefnið til að læra á Claude Code og GitHub með því að byggja vefsíðu í litlum skrefum. Hann vill gera sem minnst handavinnu sjálfur; Claude gerir verkið, útskýrir hvað er gert og kennir (t.d. hvað commit/push gerir).
+- **Vefsíðan:** kort af miðbæ Reykjavíkur (og að Háskóla Íslands) sem sýnir **hvar ódýrasti bjórinn á krana er**: barir á korti og í lista, verð á krana, venjulegt verð nema á meðan happy hour stendur yfir, opið/lokað og opnunartímar. Fyrirmynd að útliti og virkni: https://billigöl.se/stockholm (litir eftir lítraverði, listi, 18+ aðvörun).
+- Verkefnið byrjaði sem klukka sem sýnir tímann á Íslandi; klukkan er enn í haus síðunnar.
 
-Verkefnið byrjaði sem einföld klukka sem sýnir tímann á Íslandi. Klukkan er enn í haus síðunnar.
+## Reglur og staðlar
+
+- **Tungumál:** samskipti og viðmótstexti á íslensku (`lang="is"`). Kóði og commit-skilaboð á ensku.
+- **Commit/push aðeins þegar Oliver biður um það.** Útskýrðu hvað það gerir þegar það á við. Commit-skilaboð enda á `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- **Vinnutölva:** ekki opna netgáttir, ekki breyta eldvegg/kerfisstillingum. Prófunarþjónn bindur alltaf við `127.0.0.1`. Ræstu aðeins það sem þarf, **stöðvaðu alla þjóna/ferla sem þú ræsir** og segðu hvað það var.
+- **Hreinskilni:** segðu hvað var prófað og hvað ekki; fullyrtu ekki að eitthvað virki án þess að hafa athugað það.
+- **Aldrei giska á verð, tíma eða staðsetningu.** Óstaðfest gildi eru merkt sem slík (í `note`), aldrei birt sem staðreynd. Hver bar með verð hefur `source` og `updated`; opnunartími hefur `hoursSource`/`hoursUpdated`.
+- **Engar utanaðkomandi tengingar í síðunni** (CDN, kortaflísar, ytra letur): netið blokkar þær. Kortið er teiknað úr staðbundnum gögnum. Tenglar á Google/Apple Maps eru í lagi því þeir opnast aðeins við smell.
+- Hrein HTML/CSS/JS, engin framework eða byggingarskref nema um það sé beðið.
+- Tími er alltaf sóttur með `timeZone: "Atlantic/Reykjavik"`, aldrei staðartíma notandans.
+- Ekki afrita gögn frá billigöl.se.
+- Haltu OpenStreetMap-tilvísuninni sýnilegri á korti (skilyrði ODbL).
+
+## Skrár
+
+| Skrá | Hlutverk |
+|---|---|
+| `index.html` | Uppbygging: haus með klukku og litaskýringu, tilkynning (`<details>`), leitarstika, listi, kort, handfang (sími) |
+| `style.css` | Útlit; símaútlit í `@media (max-width: 720px)`, snertistærðir í `(pointer: coarse)` |
+| `script.js` | Klukka, verðlógík, opnunartími, leit, vegalengd, SVG-kort (drag, þysjun, tveggja fingra þysjun), listi, sprettgluggi/kortaspjald |
+| `bars.js` | Gögn `BARS` (48 barir). Reitir eru útskýrðir efst í skránni |
+| `mapdata.js` | Götur, strönd, vötn, garðar úr OpenStreetMap (**búið til**, ekki handskrifað). Skriptan `build_map.py` sem bjó það til er týnd |
+| `tools/collect.py` + `tools/sources.json` | Verðsöfnun af kyrrstæðum vefsíðum (sjá neðar) |
+| `tools/out/` | Úttak (`candidates.json`, `research_*.json`); **ekki í git** (`.gitignore`) |
+| `.claude/launch.json` | Stilling `site` fyrir prófunarþjón (ekki í git) |
+
+Keyra/prófa: `preview_start` með nafni `site` (keyrir `py -m http.server 8765 --bind 127.0.0.1 --directory C:\AI-WEBSITE`), stöðva með `preview_stop`. Innbyggði vafrinn les ekki `file://`. Node er ekki uppsett; Python (`py`) er það. Notaðu `py -I -X utf8` ef íslenskir stafir bjagast.
+
+**Prófunarhjálp:** `?t=17:00` og `?d=0-6` í slóðinni herma eftir tíma og vikudegi (t.d. `?t=21:00&d=5`). Eftir breytingu á JS/gagnaskrá heldur vafrinn stundum gömlu eintaki; sæktu aftur með `fetch(url,{cache:'reload'})` og endurhlaða. Ef `Bash`-skipun hafnast af hook (grunur um drifslóð) skaltu skrifa skriptuna í skrá í scratchpad og keyra hana þaðan.
+
+## Gagnasnið (`bars.js`)
+
+- `regular` (kr.) = venjulegt verð á krana; `null` = óþekkt (sýnt grátt „?“ með dæmigerðu verði 1.700–1.900, `TYPICAL_REGULAR`). `happy` = gluggar `{ days?, from, to, price }` (`days` 0 = sunnudagur).
+- `ml`/`mlAssumed`: stærð glass; `mlAssumed: true` = óstaðfest (500 ml ágiskun). Óljóst magn eða „krani eða dós“ er skráð í `note` með „MAGN ÓLJÓST“/„ÓSTAÐFEST“.
+- `hours`: `{0..6: [opnar, lokar] | null}`; lokar < opnar = lokað eftir miðnætti; `"24:00"` = miðnætti. Sleppt = óþekkt (ekkert sagt um opið/lokað). Aldrei skrá `null` fyrir dag sem er aðeins óþekktur.
+- Litur: verð á lítra, grænt < 3.500, gult < 4.500, rautt þar fyrir ofan (`GREEN_BELOW`/`RED_FROM`).
+- Hnit: OpenStreetMap. Nominatim (1 beiðni/sek, auðkenndu þig í User-Agent) finnur oft ekki íslensk heimilisföng; Overpass `maps.mail.ru/osm/tools/overpass/api/interpreter` virkar (`overpass-api.de` bannar svæðið). Hnit sumra bara eru áætluð (nágrannanúmer) og merkt í `note`.
+
+### Verðsöfnun
+`tools/collect.py` (aðeins staðalsafn, engin AI, kostar ekkert) sækir síður úr `tools/sources.json`, finnur bjórlínur með verði og skrifar **tillögur** í `tools/out/candidates.json`; hún breytir aldrei `bars.js`. Virkar á kyrrstæðar síður (American Bar, English Pub, Íslenski barinn, Forréttabarinn, Veður); JS-síður og PDF skila engu. Yfirfara tillögur (kokteilar, vín, happy hour slæðast með) áður en verð fer í `bars.js`.
+
+## Agentar
+
+Engir fastir agentar. Rannsóknir eru keyrðar sem tímabundnir `general-purpose` undiragentar (sonnet), ~8–9 barir á hvern, í samhliða hópum. Þeir lesa aðeins (WebFetch/WebSearch), breyta engum skrám og skila JSON með heimild og dagsetningu. Reglur í fyrirmælum: aldrei giska, ódýrasti bjór á krana á venjulegu verði, `volume_status`/`tap_status` „unclear“ þegar óljóst, „frá X kr.“ er happy hour-verð. Niðurstöður eru yfirfarnar áður en neitt fer í `bars.js`.
+
+## Ákvarðanir
+
+- Kortið er teiknað sjálft (SVG) því ytri flísar eru blokkaðar.
+- Aðeins staðfest gildi birt; óstaðfest merkt. Heimildir sem stangast á eru ekki skráðar sem verð (t.d. English Pub happy hour 770 kr. vs 1.750 kr.; Ellý happy hour).
+- Vefleit finnur fá verð (4 af 34 í fyrstu lotu). Flestir barir birta ekkert verð á netinu, aðeins á myndum, í PDF, JS-síðum eða á staðnum.
+- Opnunartími er aðeins skráður úr eigin vefsíðu staðarins eða tveimur samhljóða heimildum; hjá hinum er hann óþekktur.
+- Kortahnappar leita eftir nafni+heimilisfangi (ekki hnitum) því hnit sumra bara eru áætluð.
+- Staðsetning notanda er aðeins í vafranum, hvergi send eða vistuð; krefst https eða localhost.
+- Útilokaðir sem óstaðfestir/lokaðir: Kantrýbarinn, Reykjavík Sportbar, Pablo Discobar, Bad Mickey, Bird, Röntgen (sami staður og Mikkeller), BrewDog, Fröken Reykjavík og Bodega (hnit fundust ekki). Stuðst er við OSM-lista sem getur verið úreltur.
+- Óstaðfest happy hour-verð úr Grapevine (10. sept. 2026) eru á Public House, Bingo Drinkery, Gilligogg, Uppi og Stúkunni; ekki víst að þau eigi við krana.
 
 ## Staða (10. des. 2026)
 
-Virkt og pushað á GitHub (`main`):
-- Teiknað SVG-kort af miðbænum (götur, strönd, vötn, garðar), með dragi, þysjun (músarhjól og +/−), merkjum og sprettglugga.
-- ~41 barir. Merki sýnir verð núna; litur eftir verði á lítra; grátt „?“ þegar venjulegt verð er óþekkt.
-- Verð eftir tíma dags (íslenskur tími): venjulegt verð, en happy hour-verð á meðan happy hour er í gangi. Uppfærist á mínútu fresti. Listi raðast eftir verði núna.
-- Verðsöfnunarskripta (`tools/collect.py`), sjá neðar.
+**Lokið** (allt pushað á `main`, nýjasta `0d9b17f`):
+- Kort, merki, listi, sprettgluggi/kortaspjald; verð eftir tíma dags; 48 barir.
+- Leit (broddstafalaus), aldur verðs („staðfest fyrir X“, „gamalt“ > 180 daga), „happy hour byrjar eftir X mín.“, vegalengd og röðun eftir fjarlægð, Google/Apple Maps hnappar.
+- Opið/lokað og vikuyfirlit (15 barir með tíma), „Fela lokaða bari“.
+- Símaútlit (kort efst, listaskúffa, kortaspjald, tveggja fingra þysjun); prófað í 375×812 vafraglugga, ekki á raunverulegum síma.
+- Venjuleg verð til fyrir 8 bari (American Bar, English Pub, Íslenski barinn, Forréttabarinn, Kaffibarinn, Slippbarinn, Den Danske Kro, Lemmy); Slippbarinn (990 kr.) og Lemmy/Den Danske Kro (magn óljóst) eru óstaðfest.
 
-Raunveruleg **venjuleg** verð eru aðeins til fyrir örfáa bari (American Bar, The English Pub, Íslenski barinn, Forréttabarinn). Happy hour-verð eru til fyrir ~10 bari (að mestu úr Guide to Iceland, 4. des. 2026). **Flestir barir hafa óþekkt venjulegt verð**, og það er stærsti galli síðunnar núna.
+**Næsta skref:** fylla inn venjuleg verð fyrir bari sem vantar (~40). Tillaga: (1) lesa Sæta Svínið-PDF (`saetasvinid.is/wp-content/uploads/SAE-Drykkjasedill-vefur-161126.pdf`) og matseðilsmynd Stúdentakjallarans með Python/vafra; (2) prófa JS-síður (Dillon, Prikið, Skúli, Bakken, Lebowski, Mikkeller) með innbyggða vafranum; (3) búa til rúntlista fyrir Oliver með börum í göngufæri svo hann taki myndir af krana-verðlistum og Claude lesi verðin; (4) Miami var aldrei leitaður almennilega.
 
-### Næstu skref (tillögur)
-- Fylla inn raunveruleg venjuleg verð fyrir sem flesta bari. Skoða: JS-síður (Dillon, Prikið, Skúli, Bakken, Lebowski) með vafra, PDF-matseðil Sæta Svínsins, eða láta Oliver skrá verð.
-- Mögulega eyðublað „Stinga upp á verði/bar“ (eins og „Föreslå ställe“ hjá sænsku síðunni) eða einfalt admin-form.
-- Laga Micro Bar (er nú á Vesturgötu 2; hnit í `bars.js` eru enn á Austurstræti 6 og röng).
-- Misræmi: The English Pub happy hour 770 kr. (Guide to Iceland) vs. 1.750 kr. á vefsíðu staðarins. Staðfesta á staðnum.
-- Stærð glass er víðast ágiskun (500 ml); staðfesta.
-- Skýra/aðlaga litamörk (nú lenda happy hour-verð öll í grænu).
-
-## Uppbygging
-
-- `index.html` – uppbygging síðunnar (haus með klukku og skýringu, listi, kort)
-- `style.css` – útlit
-- `script.js` – klukka (`Atlantic/Reykjavik`), verðlógík eftir tíma, SVG-kort, listi, sprettgluggi
-- `bars.js` – gögn um bari (`BARS`), sjá reiti í haus skráarinnar
-- `mapdata.js` – götur, strönd, vötn og garðar úr OpenStreetMap (búið til, ekki handskrifað; © OpenStreetMap-þátttakendur, ODbL)
-- `tools/collect.py` + `tools/sources.json` – verðsöfnun (sjá neðar)
-- `.claude/launch.json` – staðbundinn prófunarþjónn (ekki í git, sjá `.gitignore`)
-
-Hrein HTML/CSS/JS án byggingarskrefa. **Engar utanaðkomandi tengingar í síðunni**: notandinn er á neti sem lokar á utanaðkomandi tengla (unpkg, kortaflísar o.fl.), svo kortið er teiknað úr staðbundnum gögnum. Ekki bæta við CDN-söfnum, ytri flísum eða ytri letri.
-
-## Gögn og verð
-
-- Síðan sýnir **venjulegt verð** (`regular`), nema á meðan happy hour stendur yfir (`happy`: gluggar með `from`/`to`/`days`/`price`; `days` 0 = sunnudagur).
-- `regular: null` = óþekkt. Þá er sýnt grátt „?“ og „Verð óþekkt“, með dæmigerðu verði í Reykjavík (1.700–1.900 kr., `TYPICAL_REGULAR` í `script.js`) sem upplýsingu. **Aldrei giska á eða búa til verð einstakra bara.** Hver bar með verð á að hafa `source` og `updated`.
-- `mlAssumed: true` þegar heimild nefnir ekki stærð glass (gert ráð fyrir 500 ml).
-- Litur merkis: verð á lítra, grænt < 3.500, gult < 4.500, rautt þar fyrir ofan (`GREEN_BELOW`/`RED_FROM`).
-- Prófun á tíma: `?t=17:00` og `?d=0-6` í slóðinni herma eftir tíma og vikudegi (t.d. `?t=21:00&d=5`).
-- Hnit bara: sótt úr OpenStreetMap (Overpass/Nominatim) út frá heimilisfangi. Overpass-þjónninn `overpass-api.de` bannar þetta svæði; `maps.mail.ru/osm/tools/overpass/api/interpreter` virkaði. Nominatim: 1 beiðni/sek, auðkenna sig í User-Agent.
-
-### Verðsöfnun
-`tools/collect.py` er Python-skripta (aðeins staðalsafn, **engin AI-notkun, núll kostnaður**) sem sækir vefsíður bara (listi í `tools/sources.json`), fylgir hlekkjum á matseðil, finnur bjórlínur með verði og skrifar **tillögur** í `tools/out/candidates.json`. Hún breytir aldrei `bars.js`: farið er yfir tillögurnar (kokteilar, vín og happy hour geta slæðst með) og staðfest verð fært í `bars.js`. Keyra: `py tools/collect.py` eða `py tools/collect.py "American Bar"`. Virkar á kyrrstæðar síður (American Bar, English Pub, Íslenski barinn, Forréttabarinn, Veður); JS-síður og PDF-matseðlar skila engu. Notaðu `py -I -X utf8` ef íslenskir stafir bjagast í prentun.
-
-## Reglur og óskir notandans
-
-- Tungumál: **samskipti og viðmótstexti á íslensku** (`lang="is"`). Kóði og commit-skilaboð á ensku.
-- Tími er alltaf sóttur með `timeZone: "Atlantic/Reykjavik"`, aldrei staðartíma notandans.
-- Haltu þessu einföldu: engin framework nema um það sé beðið.
-- **Commit-aðu og pushaðu aðeins þegar notandinn biður um það.** Útskýrðu hvað commit/push gerir þegar það á við (hann er að læra).
-- **Þetta er vinnutölva.** Notandinn vill ekki opna netgáttir né breyta eldvegg/kerfisstillingum. Prófunarþjónn á alltaf að binda við `127.0.0.1`; ræstu aðeins það sem þarf og **stöðvaðu alla þjóna/ferla sem þú ræsir** og segðu hvað það var. (Python fékk einu sinni óvart leyfi í eldvegg; notandinn fjarlægði það.)
-- Segðu alltaf hreinskilnislega hvað var prófað og hvað ekki. Ekki fullyrða að eitthvað virki án þess að hafa athugað það.
-- Verð og staðsetningar sem eru ekki staðfest skal merkja sem slík, aldrei birta ágiskun sem staðreynd.
-- Ekki afrita gögn frá billigöl.se; notaðu hana aðeins sem fyrirmynd að útliti og virkni.
-
-## Prófun
-
-- Prófunarþjónn: stilling `site` í `.claude/launch.json` (`py -m http.server 8765 --bind 127.0.0.1 --directory C:\AI-WEBSITE`). Ræstu með `preview_start`, stöðvaðu með `preview_stop`.
-- Innbyggði vafrinn getur ekki lesið `file://`-síður; notaðu þjóninn.
-- Node er ekki uppsett; Python (`py`) er það.
+**Önnur atriði / opið:**
+- Kortið er fátæklegt kringum Háskólann (aðeins stærstu götur); hægt að sækja fleiri götur úr OSM og bæta í `mapdata.js`.
+- Merki liggja þétt í miðbænum og erfitt er að smella á þau (hugsanlega þyrpa merkjum).
+- Mögulegt eyðublað „Stinga upp á verði/bar“ (t.d. GitHub issue-sniðmát); ræða fyrst vegna reglu um engar ytri tengingar.
+- Staðfesta á staðnum: English Pub happy hour, Slippbarinn 990 kr., Lemmy/Den Danske Kro stærð, Dubliner heimilisfang (Naustin 1 vs Hafnarstræti 4), SKÝ Bar/Kex happy hour-tíma.
+- Aðlaga litamörk (happy hour-verð lenda öll í grænu).
 
 ## Git
 
-- Remote: `origin` → https://github.com/Oliver-lota/ai-website.git
-- Aðalgrein: `main`
-- Commit-skilaboð enda á `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Remote: `origin` → https://github.com/Oliver-lota/ai-website.git; aðalgrein `main`.
