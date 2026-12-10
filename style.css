@@ -261,8 +261,79 @@ h1 { margin: 0; font-size: 1.25rem; }
   cursor: pointer;
 }
 
+.notice summary { cursor: pointer; list-style: none; }
+.notice summary::-webkit-details-marker { display: none; }
+.notice .more { text-decoration: underline; opacity: .7; margin-left: .3rem; }
+.notice[open] .more { display: none; }
+.sheet-handle { display: none; }
+
+/* Snertitæki: stærri snertifletir */
+@media (pointer: coarse) {
+  .price-pin { padding: .3rem .6rem; font-size: .88rem; margin-top: -16px; }
+  .zoom-controls button { width: 2.75rem; height: 2.75rem; font-size: 1.5rem; }
+  .map-links a { padding: .5rem .8rem; font-size: .9rem; }
+  .popup-close { font-size: 1.8rem; right: .5rem; top: .3rem; }
+}
+
+/* Sími */
 @media (max-width: 720px) {
-  .layout { flex-direction: column-reverse; }
-  #list { width: 100%; height: 40%; border-right: 0; border-top: 1px solid #ddd; }
-  .clock { display: none; }
+  html, body { height: 100dvh; }
+  header { padding: .4rem .75rem; gap: .4rem; }
+  .logo { font-size: 1.5rem; }
+  h1 { font-size: 1.05rem; }
+  .sub, .clock { display: none; }
+  .legend { font-size: .7rem; gap: .2rem; }
+  .legend .lg { display: none; }
+  .dot { margin-left: .25rem; }
+  .notice { padding: .3rem .75rem; font-size: .75rem; }
+
+  /* Leitarstika: leitarreitur í fullri breidd, hnappar í einni röð */
+  .toolbar { padding: .4rem .6rem; gap: .4rem; }
+  .toolbar input[type="search"] { flex: 1 1 100%; max-width: none; font-size: 16px; padding: .55rem .7rem; }
+  .toolbar select, .toolbar button { font-size: 16px; padding: .5rem .6rem; }
+  .toolbar button { font-size: 15px; }
+  /* Röðunarval birtist aðeins þegar staðsetning er fengin */
+  .toolbar:not(.has-loc) #sort { display: none; }
+  .toolbar .check { font-size: .85rem; min-height: 2.5rem; }
+  .toolbar .check input { width: 1.25rem; height: 1.25rem; }
+  #loc-status { flex: 1 1 100%; }
+
+  /* Kort efst, listi sem skúffa neðst */
+  .layout { flex-direction: column-reverse; position: relative; }
+  #list { width: 100%; border-right: 0; border-top: 0; flex: none; }
+  .layout[data-sheet="peek"] #list { height: 7.5rem; }
+  .layout[data-sheet="half"] #list { height: 42%; }
+  .layout[data-sheet="full"] #list { height: 78%; }
+  #map { min-height: 0; flex: 1; }
+  .sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 100%;
+    height: 1.6rem;
+    border: 0;
+    border-top: 1px solid #ccc;
+    border-radius: 12px 12px 0 0;
+    background: #fff;
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, .15);
+    cursor: pointer;
+    z-index: 5;
+  }
+  .sheet-handle span { width: 2.5rem; height: .3rem; border-radius: 1rem; background: #bbb; }
+  .bar-item { padding: .75rem .8rem; }
+
+  /* Sprettglugginn verður spjald neðst á kortinu */
+  .popup {
+    left: .5rem !important;
+    right: .5rem;
+    top: auto !important;
+    bottom: .5rem;
+    width: auto;
+    margin: 0 !important;
+    max-height: 52% !important;
+    transform: none !important;
+  }
+  .zoom-controls { top: .5rem; right: .5rem; }
+  .attribution { font-size: .6rem; }
 }

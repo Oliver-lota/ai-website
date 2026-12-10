@@ -512,6 +512,12 @@ function select(bar) {
   popupContent(bar);
   popupItem.x = pin.item.x;
   popupItem.y = pin.item.y;
+  // Í síma er spjaldið neðst á kortinu; færa kortið svo merkið sé ofar.
+  if (isPhone()) {
+    const h = mapEl.clientHeight;
+    const pinY = pin.item.y * view.s + h / 2 - view.cy * view.s;
+    if (pinY > h * 0.4) view.cy += (pinY - h * 0.22) / view.s;
+  }
   popup.hidden = false;
   placePopup();
   render();
@@ -618,6 +624,8 @@ function refresh() {
 
     row.append(left, right);
     row.addEventListener("click", () => {
+      // Í síma: fella listann niður svo kortið og spjaldið sjáist
+      if (isPhone()) setSheet("peek");
       const [x, y] = project([bar.lng, bar.lat]);
       view.cx = x;
       view.cy = y;
@@ -646,6 +654,28 @@ function refresh() {
     placePopup();
   }
 }
+
+// ---------- Símaútlit ----------
+// Á mjóum skjá er kortið efst og listinn neðri „skúffa“ með þremur stærðum.
+const phoneQuery = window.matchMedia("(max-width: 720px)");
+function isPhone() {
+  return phoneQuery.matches;
+}
+const layoutEl = document.getElementById("layout");
+const SHEET_ORDER = ["half", "full", "peek"];
+function setSheet(name) {
+  layoutEl.dataset.sheet = name;
+  requestAnimationFrame(() => {
+    if (selected) placePopup();
+  });
+}
+document.getElementById("sheet-handle").addEventListener("click", () => {
+  const next = SHEET_ORDER[(SHEET_ORDER.indexOf(layoutEl.dataset.sheet) + 1) % SHEET_ORDER.length];
+  setSheet(next);
+});
+// Tilkynningin er opin á tölvu en samanbrotin í síma.
+const noticeEl = document.getElementById("notice");
+noticeEl.open = !isPhone();
 
 // Leit, röðun og staðsetning
 const searchEl = document.getElementById("search");
@@ -687,6 +717,7 @@ locateEl.addEventListener("click", () => {
       const far = Math.min(...bars.map(distanceM)) > 5000;
       locStatusEl.textContent = far ? "Þú virðist vera langt frá miðbænum." : "Staðsetning fundin.";
       sortEl.querySelector('[value="dist"]').disabled = false;
+      document.querySelector(".toolbar").classList.add("has-loc");
       sortMode = "dist";
       sortEl.value = "dist";
       refresh();
@@ -763,14 +794,35 @@ attribution.className = "attribution";
 attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur";
 mapEl.append(attribution);
 
-// Draga til að færa kortið
+// Draga til að færa kortið; tveir fingur þysja (síminn)
 let drag = null;
+const pointers = new Map(); // pointerId -> { x, y }
+let pinch = null; // { dist }
+const pinchDist = () => {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
 mapEl.addEventListener("pointerdown", (e) => {
   if (e.target.closest(".price-pin, .popup, .zoom-controls")) return;
-  drag = { x: e.clientX, y: e.clientY, moved: 0 };
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   mapEl.setPointerCapture(e.pointerId);
+  if (pointers.size === 2) {
+    drag = null;
+    pinch = { dist: Math.max(pinchDist(), 1) };
+    return;
+  }
+  drag = { x: e.clientX, y: e.clientY, moved: 0 };
 });
 mapEl.addEventListener("pointermove", (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size === 2) {
+    const d = Math.max(pinchDist(), 1);
+    const [a, b] = [...pointers.values()];
+    const r = mapEl.getBoundingClientRect();
+    zoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+    pinch.dist = d;
+    return;
+  }
   if (!drag) return;
   const dx = e.clientX - drag.x;
   const dy = e.clientY - drag.y;
@@ -781,11 +833,21 @@ mapEl.addEventListener("pointermove", (e) => {
   view.cy -= dy / view.s;
   render();
 });
-mapEl.addEventListener("pointerup", () => {
+mapEl.addEventListener("pointerup", (e) => {
+  pointers.delete(e.pointerId);
+  if (pinch) {
+    if (pointers.size < 2) pinch = null;
+    drag = null;
+    return;
+  }
   if (drag && drag.moved < 4) select(null);
   drag = null;
 });
-mapEl.addEventListener("pointercancel", () => { drag = null; });
+mapEl.addEventListener("pointercancel", (e) => {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  drag = null;
+});
 
 mapEl.addEventListener("wheel", (e) => {
   e.preventDefault();

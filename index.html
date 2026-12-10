@@ -28,10 +28,11 @@
     </div>
   </header>
 
-  <div class="notice">
-    Sýnir venjulegt verð, en <strong>happy hour-verð</strong> á meðan happy hour stendur yfir (íslenskur tími). <span id="hh-count"></span>
+  <details class="notice" id="notice">
+    <summary><span id="hh-count"></span> <span class="more">Nánar</span></summary>
+    Sýnir venjulegt verð, en <strong>happy hour-verð</strong> á meðan happy hour stendur yfir (íslenskur tími).
     Grá merki (?) þýða að venjulegt verð barsins er óþekkt. Happy hour-gögn: Guide to Iceland, 4. des. 2026. Stærð glass er óstaðfest. Síðan er ætluð 18 ára og eldri.
-  </div>
+  </details>
 
   <div class="toolbar">
     <input id="search" type="search" placeholder="Leita að bar…" aria-label="Leita að bar" autocomplete="off">
@@ -44,8 +45,9 @@
     <span id="loc-status" role="status"></span>
   </div>
 
-  <div class="layout">
+  <div class="layout" id="layout" data-sheet="half">
     <aside id="list" aria-label="Barir eftir verði"></aside>
+    <button id="sheet-handle" class="sheet-handle" type="button" aria-label="Stækka eða minnka lista"><span></span></button>
     <div id="map" role="region" aria-label="Kort af miðbæ Reykjavíkur"></div>
   </div>
 
