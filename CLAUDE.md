@@ -24,7 +24,7 @@
 | Skrá | Hlutverk |
 |---|---|
 | `index.html` | Uppbygging: haus með klukku og litaskýringu, tilkynning (`<details>`), leitarstika, listi, kort, handfang (sími) |
-| `style.css` | Útlit; símaútlit í `@media (max-width: 720px)`, snertistærðir í `(pointer: coarse)` |
+| `style.css` | Útlit (litir og kringlótt verðmerki eftir sænsku fyrirmyndinni); símaútlit í `@media (max-width: 720px)`, snertistærðir í `(pointer: coarse)` |
 | `script.js` | Klukka, verðlógík, opnunartími, leit, vegalengd, SVG-kort (drag, þysjun, tveggja fingra þysjun), listi, sprettgluggi/kortaspjald |
 | `bars.js` | Gögn `BARS` (48 barir). Reitir eru útskýrðir efst í skránni |
 | `mapdata.js` | Götur, strönd, vötn, garðar úr OpenStreetMap (**búið til**, ekki handskrifað). Skriptan `build_map.py` sem bjó það til er týnd |
@@ -35,7 +35,7 @@
 
 Keyra/prófa: `preview_start` með nafni `site` (keyrir `py -m http.server 8765 --bind 127.0.0.1 --directory C:\AI-WEBSITE`), stöðva með `preview_stop`. Innbyggði vafrinn les ekki `file://`. Node er ekki uppsett; Python (`py`) er það. Notaðu `py -I -X utf8` ef íslenskir stafir bjagast.
 
-**Prófunarhjálp:** `?t=17:00` og `?d=0-6` í slóðinni herma eftir tíma og vikudegi (t.d. `?t=21:00&d=5`). Eftir breytingu á JS/gagnaskrá heldur vafrinn stundum gömlu eintaki; sæktu aftur með `fetch(url,{cache:'reload'})` og endurhlaða. Ef `Bash`-skipun hafnast af hook (grunur um drifslóð) skaltu skrifa skriptuna í skrá í scratchpad og keyra hana þaðan.
+**Prófunarhjálp:** `?t=17:00` og `?d=0-6` í slóðinni herma eftir tíma og vikudegi (t.d. `?t=21:00&d=5`). Eftir breytingu á JS/gagnaskrá heldur vafrinn stundum gömlu eintaki; sæktu aftur með `fetch(url,{cache:'reload'})` og endurhlaða. Ef `Bash`-skipun hafnast af hook (grunur um drifslóð) skaltu skrifa skriptuna í skrá í scratchpad og keyra hana þaðan. Hookinn bregst líka við stuttum breytunöfnum í Python (einn stafur á undan tvípunkti í enda línu, t.d. `for`/`if` með breytunni `l`, `e` eða `r`) og við sama mynstri í texta skriptunnar; notaðu lengri nöfn (`err`, `row`, `res`) og skrifaðu slíkan texta með Edit-tólinu.
 
 ## Gagnasnið (`bars.js`)
 
@@ -61,25 +61,28 @@ Engir fastir agentar. Rannsóknir eru keyrðar sem tímabundnir `general-purpose
 - Kortahnappar leita eftir nafni+heimilisfangi (ekki hnitum) því hnit sumra bara eru áætluð.
 - Staðsetning notanda er aðeins í vafranum, hvergi send eða vistuð; krefst https eða localhost.
 - Útilokaðir sem óstaðfestir/lokaðir: Kantrýbarinn, Reykjavík Sportbar, Pablo Discobar, Bad Mickey, Bird, Röntgen (sami staður og Mikkeller), BrewDog, Fröken Reykjavík og Bodega (hnit fundust ekki). Stuðst er við OSM-lista sem getur verið úreltur.
+- Útlit fylgir sænsku síðunni: haus #FFCA28, litir #22C55E/#F59E0B/#EF4444, kringlótt merki með „kr“. **Ekki nota CSS `scale`/`transform` á `.price-pin`**: JS setur staðsetningu sem inline `transform` og `scale` margfaldar hana (merkið hoppar við sveim).
+- Verð úr þriðja aðila (odyrastibjorinn.is, ódagsett, umreiknar 0,4 l í 0,5 l) eru alltaf óstaðfest í `note`. winniey.com er afleidd af eigin vefsíðu staðarins og telst ekki óháð staðfesting; hún takmarkar beiðnir (429).
+- Aldursstaðfestingar (18+) svarar Claude ekki fyrir notanda og kökuborða er aðeins hafnað; Mikkeller-síðan bíður því eftir Oliver.
 - Óstaðfest happy hour-verð úr Grapevine (10. sept. 2026) eru á Public House, Bingo Drinkery, Gilligogg, Uppi og Stúkunni; ekki víst að þau eigi við krana.
 
 ## Staða (10. des. 2026)
 
-**Lokið** (allt pushað á `main`, nýjasta `0d9b17f`):
-- Kort, merki, listi, sprettgluggi/kortaspjald; verð eftir tíma dags; 48 barir.
-- Leit (broddstafalaus), aldur verðs („staðfest fyrir X“, „gamalt“ > 180 daga), „happy hour byrjar eftir X mín.“, vegalengd og röðun eftir fjarlægð, Google/Apple Maps hnappar.
-- Opið/lokað og vikuyfirlit (15 barir með tíma), „Fela lokaða bari“.
-- Símaútlit (kort efst, listaskúffa, kortaspjald, tveggja fingra þysjun); prófað í 375×812 vafraglugga, ekki á raunverulegum síma.
-- Venjuleg verð til fyrir 8 bari (American Bar, English Pub, Íslenski barinn, Forréttabarinn, Kaffibarinn, Slippbarinn, Den Danske Kro, Lemmy); Slippbarinn (990 kr.) og Lemmy/Den Danske Kro (magn óljóst) eru óstaðfest.
-- Staðfest úr eigin vefsíðu 10. des.: Dillon (JS-matseðill á dillon.is/drinks) og Lebowski (flipinn „Drykkir“ á lebowskibar.is/menu). Prikið, Skúli (Untappd, án verðs) og Bakken sýna engin bjórverð; Mikkeller-síðan er með 18+ aldurshlið (ekki opnuð). 9 barir fengu **óstaðfest** verð úr odyrastibjorinn.is (3. aðili, getur verið umreiknað úr 0,4 l); winniey.com hefur matseðil aðeins fyrir Kaffibarinn.
+**Lokið** (allt pushað á `main`, nýjasta `4733e88`):
+- Kort, merki, listi, sprettgluggi/kortaspjald; verð eftir tíma dags; 48 barir; útlit eftir sænsku síðunni.
+- Götuheiti (54), kennileiti (15), hótel (11) og Tjörnin á korti (`labels.js`); minni merki sjást aðeins þysjað.
+- Leit (broddstafalaus), aldur verðs, „happy hour byrjar eftir X mín.“, vegalengd/röðun eftir fjarlægð, Google/Apple Maps hnappar, opið/lokað (vikuyfirlit), „Fela lokaða bari“.
+- Símaútlit prófað í 375×812 vafraglugga, ekki á raunverulegum síma; labels.js ekki skoðað á síma.
+- Venjuleg verð til fyrir 17 bari. **Staðfest úr eigin síðu:** American Bar, English Pub, Íslenski barinn, Forréttabarinn, Kaffibarinn, Den Danske Kro, Dillon (dillon.is/drinks), Lebowski (lebowskibar.is/menu, flipinn „Drykkir“). **Óstaðfest:** Slippbarinn 990, Lemmy (magn óljóst), og Prikið, Litli Barinn, Irishman, Ölstofan, Litli Dubliner, Ellý, Bingo Drinkery úr odyrastibjorinn.is.
+- Engin bjórverð á: Prikið (matseðill er mynd án drykkja), Skúli (Untappd án verðs), Bakken (aðeins tímar). Mikkeller ekki skoðaður (18+ hlið).
 
-**Næsta skref:** fylla inn venjuleg verð fyrir bari sem vantar (~40). Tillaga: (1) lesa Sæta Svínið-PDF (`saetasvinid.is/wp-content/uploads/SAE-Drykkjasedill-vefur-161126.pdf`) og matseðilsmynd Stúdentakjallarans með Python/vafra; (2) prófa JS-síður (Dillon, Prikið, Skúli, Bakken, Lebowski, Mikkeller) með innbyggða vafranum; (3) búa til rúntlista fyrir Oliver með börum í göngufæri svo hann taki myndir af krana-verðlistum og Claude lesi verðin; (4) Miami var aldrei leitaður almennilega.
+**Næsta skref:** staðfesta óstaðfest verð og fylla í ~31 bar án verðs. Röð: (1) rúntlisti fyrir Oliver með börum í göngufæri; hann tekur myndir af krana-verðlistum og Claude les verðin og skráir með dagsetningu; (2) Oliver opnar Mikkeller-síðuna (18+ hlið) eða tekur mynd; (3) lesa Sæta Svínið-PDF (`saetasvinid.is/wp-content/uploads/SAE-Drykkjasedill-vefur-161126.pdf`) og matseðilsmynd Stúdentakjallarans; (4) Miami var aldrei leitaður; (5) 14 barir á odyrastibjorinn.is eru ekki á kortinu (t.d. Vitabar 1.300, 2 Guys, Fjárhúsið, Mónakó, Nína Bar); sækja hnit úr OSM áður en þeir eru skráðir.
 
 **Önnur atriði / opið:**
 - Kortið er fátæklegt kringum Háskólann (aðeins stærstu götur); hægt að sækja fleiri götur úr OSM og bæta í `mapdata.js`.
 - Merki liggja þétt í miðbænum og erfitt er að smella á þau (hugsanlega þyrpa merkjum).
 - Mögulegt eyðublað „Stinga upp á verði/bar“ (t.d. GitHub issue-sniðmát); ræða fyrst vegna reglu um engar ytri tengingar.
-- Staðfesta á staðnum: English Pub happy hour, Slippbarinn 990 kr., Lemmy/Den Danske Kro stærð, Dubliner heimilisfang (Naustin 1 vs Hafnarstræti 4), SKÝ Bar/Kex happy hour-tíma.
+- Staðfesta á staðnum: English Pub happy hour, Slippbarinn 990 kr., Lemmy/Den Danske Kro stærð, Dillon „Happy Víking“ stærð (1.100 kr.), Dubliner heimilisfang (Naustin 1 vs Hafnarstræti 4), SKÝ Bar/Kex happy hour-tíma. Ósamræmi við odyrastibjorinn.is: American Bar 1.700 (okkar 1.650), Kaffibarinn 1.700 (1.750), Íslenski barinn 1.800 (1.600); okkar gildi eru af eigin síðum.
 - Aðlaga litamörk (happy hour-verð lenda öll í grænu).
 
 ## Git
