@@ -860,7 +860,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v3";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v4";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
@@ -897,7 +897,11 @@ mapEl.addEventListener("pointerdown", (e) => {
     }
     return;
   }
-  if (onPin) return;
+  if (onPin) {
+    // Fingur á merki: smellur opnar merkið, en ef fingurinn dregst >8 px færist kortið í staðinn
+    drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId, fromPin: true, started: false };
+    return;
+  }
   mapEl.setPointerCapture(e.pointerId);
   drag = { x: e.clientX, y: e.clientY, moved: 0 };
 });
@@ -916,6 +920,13 @@ mapEl.addEventListener("pointermove", (e) => {
     return;
   }
   if (!drag) return;
+  if (drag.fromPin && !drag.started) {
+    if (e.pointerId !== drag.id) return;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    drag.started = true;
+    suppressClick = true;
+    try { mapEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  }
   const dx = e.clientX - drag.x;
   const dy = e.clientY - drag.y;
   drag.x = e.clientX;
@@ -933,7 +944,7 @@ mapEl.addEventListener("pointerup", (e) => {
     drag = null;
     return;
   }
-  if (drag && drag.moved < 4) select(null);
+  if (drag && !drag.fromPin && drag.moved < 4) select(null);
   drag = null;
 });
 mapEl.addEventListener("pointercancel", (e) => {
