@@ -312,7 +312,9 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 .notice summary { cursor: pointer; list-style: none; }
 .notice summary::-webkit-details-marker { display: none; }
 .notice .more { text-decoration: underline; opacity: .7; margin-left: .3rem; }
+.notice .less { display: none; margin-left: .5rem; padding: .1rem .55rem; border-radius: 999px; background: rgba(0, 0, 0, .12); font-weight: 700; }
 .notice[open] .more { display: none; }
+.notice[open] .less { display: inline-block; }
 .sheet { display: contents; }
 .sheet-head, .open-sheet { display: none; }
 

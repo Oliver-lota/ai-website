@@ -1221,7 +1221,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v14";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v15";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
