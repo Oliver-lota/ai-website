@@ -3,16 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Klukkan á Íslandi</title>
+  <title>Ódýr bjór í Reykjavík – bjór á krana</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>Klukkan á Íslandi</h1>
-    <div id="time" class="time" aria-live="off">--:--:--</div>
-    <div id="date" class="date"></div>
-    <p class="note">Tímabelti: Atlantic/Reykjavik (UTC+0, engin sumartími)</p>
-  </main>
+  <header>
+    <div class="brand">
+      <span class="logo">🍺</span>
+      <div>
+        <h1>Ódýr bjór í Reykjavík</h1>
+        <div class="sub">Bjór á krana í miðbænum</div>
+      </div>
+    </div>
+    <div class="legend" aria-label="Skýring á litum">
+      <span class="lg">Litur = verð á lítra:</span>
+      <span class="dot green"></span>&lt; 3.500
+      <span class="dot yellow"></span>3.500–4.499
+      <span class="dot red"></span>≥ 4.500
+    </div>
+    <div class="clock" title="Klukkan á Íslandi">
+      <div id="time">--:--:--</div>
+      <div id="date"></div>
+    </div>
+  </header>
+
+  <div class="notice">
+    Verðin eru <strong>dæmi og óstaðfest</strong> enn sem komið er. Síðan er ætluð 18 ára og eldri.
+  </div>
+
+  <div class="layout">
+    <aside id="list" aria-label="Barir eftir verði"></aside>
+    <div id="map" role="region" aria-label="Kort af miðbæ Reykjavíkur"></div>
+  </div>
+
+  <script src="mapdata.js"></script>
+  <script src="bars.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

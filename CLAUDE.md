@@ -1,14 +1,21 @@
 # ai-website
 
-Lærdómsverkefni til að æfa Claude Code og GitHub. Vefsíða sem sýnir hvað klukkan er á Íslandi; fleiri features bætast við jafnóðum.
+Lærdómsverkefni til að æfa Claude Code og GitHub. Vefsíða sem sýnir kort af miðbæ Reykjavíkur með börum og verði á bjór á krana (fyrirmynd: billigöl.se/stockholm). Klukka á Íslandi er í haus síðunnar. Fleiri features bætast við jafnóðum.
 
 ## Uppbygging
 
-- `index.html` – uppbygging síðunnar
+- `index.html` – uppbygging síðunnar (haus, listi, kort)
 - `style.css` – útlit
-- `script.js` – klukkulógík (`Intl.DateTimeFormat` með tímabeltið `Atlantic/Reykjavik`)
+- `script.js` – klukka (`Atlantic/Reykjavik`) og kortið (teiknað sem SVG, með eigin þysjun og drætti)
+- `bars.js` – gögn um bari (`BARS`): nafn, heimilisfang, hnit, verð, ml
+- `mapdata.js` – götur, strönd, vötn og garðar í miðbænum úr OpenStreetMap (búið til, ekki handskrifað)
 
-Hrein HTML/CSS/JS án byggingarskrefa eða pakka. Opna `index.html` beint í vafra til að prófa.
+Hrein HTML/CSS/JS án byggingarskrefa. **Engar utanaðkomandi tengingar**: notandinn er á neti sem lokar á utanaðkomandi tengla (unpkg, kortaflísar o.fl.), svo kortið er teiknað úr staðbundnum gögnum í `mapdata.js`. Ekki bæta við CDN-söfnum eða ytri flísum. Opna `index.html` beint í vafra til að prófa.
+
+## Gögn
+
+- Verðin í `bars.js` eru **dæmi og óstaðfest** þar til `updated` er fyllt út. Ekki setja inn verð sem eru ekki athuguð.
+- Litur merkis ræðst af verði á lítra: grænt < 3.500, gult < 4.500, rautt þar fyrir ofan (`GREEN_BELOW`/`RED_FROM` í `script.js`).
 
 ## Reglur
 
