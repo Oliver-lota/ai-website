@@ -26,11 +26,11 @@
 | `index.html` | Uppbygging: haus með klukku og litaskýringu, tilkynning (`<details>`), leitarstika, listi, kort, handfang (sími) |
 | `style.css` | Útlit (litir og kringlótt verðmerki eftir sænsku fyrirmyndinni); símaútlit í `@media (max-width: 720px)`, snertistærðir í `(pointer: coarse)` |
 | `script.js` | Klukka, verðlógík, opnunartími, leit, vegalengd, SVG-kort (drag, þysjun, tveggja fingra þysjun), listi, sprettgluggi/kortaspjald |
-| `bars.js` | Gögn `BARS` (48 barir). Reitir eru útskýrðir efst í skránni |
+| `bars.js` | Gögn `BARS` (56 barir). Reitir eru útskýrðir efst í skránni |
 | `mapdata.js` | Götur, strönd, vötn, garðar úr OpenStreetMap (**búið til**, ekki handskrifað). Skriptan `build_map.py` sem bjó það til er týnd |
 | `labels.js` | Götuheiti (snúin eftir götu), kennileiti, hótel og Tjörnin úr OpenStreetMap (hnit sótt með Overpass 10. des. 2026, ekki ágiskuð). Sýnileiki fer eftir þysjun (`minS` í `script.js`) |
 | `tools/collect.py` + `tools/sources.json` | Verðsöfnun af kyrrstæðum vefsíðum (sjá neðar) |
-| `tools/out/` | Úttak (`candidates.json`, `research_*.json`); **ekki í git** (`.gitignore`) |
+| `tools/out/` | Úttak (`candidates.json`, `research_*.json`, `runtalisti.md` = rúntlisti fyrir myndatöku, raðaður eftir göngufjarlægð); **ekki í git** (`.gitignore`) |
 | `.claude/launch.json` | Stilling `site` fyrir prófunarþjón (ekki í git) |
 
 Keyra/prófa: `preview_start` með nafni `site` (keyrir `py -m http.server 8765 --bind 127.0.0.1 --directory C:\AI-WEBSITE`), stöðva með `preview_stop`. Innbyggði vafrinn les ekki `file://`. Node er ekki uppsett; Python (`py`) er það. Notaðu `py -I -X utf8` ef íslenskir stafir bjagast.
@@ -56,7 +56,7 @@ Engir fastir agentar. Rannsóknir eru keyrðar sem tímabundnir `general-purpose
 
 - Kortið er teiknað sjálft (SVG) því ytri flísar eru blokkaðar.
 - Aðeins staðfest gildi birt; óstaðfest merkt. Heimildir sem stangast á eru ekki skráðar sem verð (t.d. English Pub happy hour 770 kr. vs 1.750 kr.; Ellý happy hour).
-- Vefleit finnur fá verð (4 af 34 í fyrstu lotu). Flestir barir birta ekkert verð á netinu, aðeins á myndum, í PDF, JS-síðum eða á staðnum.
+- Vefleit (WebSearch og undiragentar) finnur fá verð: 4 af 34 í fyrstu lotu, 0 af 35 í síðari lotu (10. des.). Flestir barir birta ekkert verð á netinu, aðeins á myndum, í PDF, JS-síðum eða á staðnum. Hótel eru eins: af 13 hótelum fékkst aðeins EDITION (PDF); hin birta ekkert eða loka á vélmenni (Radisson 403, Hilton).
 - Opnunartími er aðeins skráður úr eigin vefsíðu staðarins eða tveimur samhljóða heimildum; hjá hinum er hann óþekktur.
 - Kortahnappar leita eftir nafni+heimilisfangi (ekki hnitum) því hnit sumra bara eru áætluð.
 - Staðsetning notanda er aðeins í vafranum, hvergi send eða vistuð; krefst https eða localhost.
@@ -66,25 +66,31 @@ Engir fastir agentar. Rannsóknir eru keyrðar sem tímabundnir `general-purpose
 - **TripAdvisor:** verð úr matseðilsmynd sem gestur setti á TripAdvisor eru þriðja aðila heimild og alltaf **óstaðfest**: `source: "TripAdvisor (mynd af matseðli, <dagsetning myndar>)"`, `note` nefnir að verðið komi frá TripAdvisor og að mynd geti verið gömul, og `updated` er dagsetning myndarinnar (ekki dagurinn sem hún var lesin). Prófað 10. des. 2026: tripadvisor.com svarar innbyggða vafranum með DataDome-captcha (403) sem Claude leysir ekki; vefleit takmörkuð við tripadvisor.com skilar aðeins umsagnartexta (gömul verð, blandaðir gjaldmiðlar), ekki matseðilsmyndum. Því þarf Oliver að opna myndasafn staðarins sjálfur (eða senda skjámynd) og Claude les verðin af myndinni.
 - **Google-leit í innbyggða vafranum** (`google.com/search?q=<bar> <gata> bjór á krana verð&hl=is`, hafna kökum) skilar gervigreindarsamantekt og útdráttum úr PDF-seðlum; fann Tipsý, SKÝ og Lóu. Samantektin getur haft rangt fyrir sér (tíma, lokun, verð): **aldrei skrá úr henni**, opnaðu síðu staðarins og staðfestu. Google Maps án innskráningar sýnir aðeins hluta umsagna. Happy hour-yfirlit þriðja aðila: tilbod.is, pobbarolt.is, perks.is, icebreakerapp.is, happí.is (óstaðfest).
 - Aldursstaðfestingar (18+) svarar Claude ekki fyrir notanda og kökuborða er aðeins hafnað; Mikkeller-síðan bíður því eftir Oliver.
-- Óstaðfest happy hour-verð úr Grapevine (10. sept. 2026) eru á Public House, Bingo Drinkery, Gilligogg, Uppi og Stúkunni; ekki víst að þau eigi við krana.
+- Óstaðfest happy hour-verð úr Grapevine (10. sept. 2026) eru á Bingo Drinkery, Gilligogg, Uppi og Stúkunni (Stúkan 1.200 kr. einnig á tilbod.is); ekki víst að þau eigi við krana. Public House happy hour (1.190 kr., 16–18) er staðfest á publichouse.is.
+- **Eigin síða ræður:** þegar Guide to Iceland/Grapevine og eigin síða staðarins stangast á (SKÝ happy hour 18–20 og 900 kr. á móti 16–18 og 20–23 og 1.100 kr.) gildir eigin síðan. Upplýsingar frá Oliver sjálfum eru skráðar með því og staðfestar á síðu staðarins ef hún er til.
+- **Fleiri staðir, svipaður hópur:** Oliver vill að veitingastaðir, skyndibitastaðir og hótel þar sem eðlilegt er að fá bjór komi á kortið með sama útliti og barir (engin sérstök merking). Beðið með veitingastaði og skyndibita; hótel eru hafin (EDITION). Fyrstu veitingastaðir: Lóa (komin), Fjallkonan (PDF fjallkona.is drykkjaseðill, ekki skráð), Reykjavik Pizzeria (matseðill 2026, ekki lesinn).
+- **Lokunarvísbendingar** (Grapevine „RIP“ við Session Craft Bar og Kex Hostel; gervigreindarsamantekt Google um Ölsmiðjuna, Mikkeller og Bryggjuna; Miami án nýrri heimildar) eru aðeins í `note`; enginn bar tekinn af kortinu án staðfestingar.
+- Næturklúbbar úr OSM (HAX, Auto, Paloma, Exit, Radar Reykjavik, Útópía) eru á kortinu án verðs; heimilisföng HAX/Paloma/Útópía úr guidetoiceland.is (óstaðfest).
 
 ## Staða (10. des. 2026)
 
-**Lokið** (allt pushað á `main`, nýjasta `4733e88`):
-- Kort, merki, listi, sprettgluggi/kortaspjald; verð eftir tíma dags; 48 barir; útlit eftir sænsku síðunni.
+**Lokið** (allt pushað á `main`, nýjasta `22be9cd`):
+- Kort, merki, listi, sprettgluggi/kortaspjald; verð eftir tíma dags; **56 barir, 23 með venjulegt verð, 33 án**; útlit eftir sænsku síðunni.
 - Götuheiti (54), kennileiti (15), hótel (11) og Tjörnin á korti (`labels.js`); minni merki sjást aðeins þysjað.
 - Leit (broddstafalaus), aldur verðs, „happy hour byrjar eftir X mín.“, vegalengd/röðun eftir fjarlægð, Google/Apple Maps hnappar, opið/lokað (vikuyfirlit), „Fela lokaða bari“.
 - Símaútlit prófað í 375×812 vafraglugga, ekki á raunverulegum síma; labels.js ekki skoðað á síma.
-- Venjuleg verð til fyrir 17 bari. **Staðfest úr eigin síðu:** American Bar, English Pub, Íslenski barinn, Forréttabarinn, Kaffibarinn, Den Danske Kro, Dillon (dillon.is/drinks), Lebowski (lebowskibar.is/menu, flipinn „Drykkir“). **Óstaðfest:** Slippbarinn 990, Lemmy (magn óljóst), og Prikið, Litli Barinn, Irishman, Ölstofan, Litli Dubliner, Ellý, Bingo Drinkery úr odyrastibjorinn.is.
-- Engin bjórverð á: Prikið (matseðill er mynd án drykkja), Skúli (Untappd án verðs), Bakken (aðeins tímar). Mikkeller ekki skoðaður (18+ hlið).
+- **Staðfest venjulegt verð úr eigin síðu/seðli:** American Bar, English Pub, Íslenski barinn, Forréttabarinn, Kaffibarinn, Den Danske Kro, Dillon, Lebowski, Sæta Svínið 1.890 (PDF), Stúdentakjallarinn 1.300 (mynd), SKÝ Bar 1.590, Lóa 1.590 (400 ml), Tipsý 1.890 (PDF 19.10.2026), Reykjavik EDITION 1.900 (jólabjór, stærð óljós).
+- **Óstaðfest:** Slippbarinn 990, Lemmy (magn óljóst), og Prikið, Litli Barinn, Irishman, Ölstofan, Litli Dubliner, Ellý, Bingo Drinkery úr odyrastibjorinn.is. Happy hour úr þriðja aðila: Loft 1.290, Stúkan 1.200.
+- Leiðréttingar úr eigin síðum: Tipsý er á Hafnarstræti 1–3; Micro Bar fluttur á Laugaveg 86 (hnit úr OSM; kranaseðill án verða).
+- Engin bjórverð fundust á: Prikið (eigin síða), Skúli, Bakken, Kaldi, Veður, Kex, Einstök, Gaukurinn, Ægir 101, Mikkeller (18+ hlið ekki opnuð), hótelunum nema EDITION.
 
-**Næsta skref:** staðfesta óstaðfest verð og fylla í ~31 bar án verðs. Röð: (1) rúntlisti fyrir Oliver með börum í göngufæri; hann tekur myndir af krana-verðlistum og Claude les verðin og skráir með dagsetningu; (2) Oliver opnar Mikkeller-síðuna (18+ hlið) eða tekur mynd; (3) lesa Sæta Svínið-PDF (`saetasvinid.is/wp-content/uploads/SAE-Drykkjasedill-vefur-161126.pdf`) og matseðilsmynd Stúdentakjallarans; (4) Miami var aldrei leitaður; (5) 14 barir á odyrastibjorinn.is eru ekki á kortinu (t.d. Vitabar 1.300, 2 Guys, Fjárhúsið, Mónakó, Nína Bar); sækja hnit úr OSM áður en þeir eru skráðir.
+**Næsta skref:** Google-leit í vafranum (aðferð í „Ákvarðanir“) að börum sem enn eru ekki leitaðir: Daisy, Port 9, The Dubliner, Gilligogg, Uppi, Kramber, Þingholtsbar, Session Craft Bar, Miami, Einstök Bar og klúbbarnir. Fyrir hvern: leita, opna síðu staðarins/PDF, skrá aðeins staðfest verð í `bars.js` (`source`, `updated`, `MAGN ÓLJÓST` ef stærð vantar), prófa með `preview_start` og `?t=`, stöðva þjón. Svo: (2) rúntlisti `tools/out/runtalisti.md` er úreltur (inniheldur bari sem nú hafa verð); búa til nýjan úr `bars.js` fyrir Oliver; (3) Oliver tekur myndir/opnar Mikkeller-síðuna (18+) og skráir sig inn á TripAdvisor/Google Maps í vafraglugganum ef hann vill að Claude lesi umsagnir og matseðilsmyndir; (4) veitingastaðir/skyndibitastaðir/hótel (sjá „Fleiri staðir“); 14 barir á odyrastibjorinn.is eru ekki á kortinu (t.d. Vitabar 1.300, 2 Guys, Fjárhúsið, Mónakó, Nína Bar); sækja hnit úr OSM og staðfesta verð áður en þeir eru skráðir.
 
 **Önnur atriði / opið:**
 - Kortið er fátæklegt kringum Háskólann (aðeins stærstu götur); hægt að sækja fleiri götur úr OSM og bæta í `mapdata.js`.
 - Merki liggja þétt í miðbænum og erfitt er að smella á þau (hugsanlega þyrpa merkjum).
 - Mögulegt eyðublað „Stinga upp á verði/bar“ (t.d. GitHub issue-sniðmát); ræða fyrst vegna reglu um engar ytri tengingar.
-- Staðfesta á staðnum: English Pub happy hour, Slippbarinn 990 kr., Lemmy/Den Danske Kro stærð, Dillon „Happy Víking“ stærð (1.100 kr.), Dubliner heimilisfang (Naustin 1 vs Hafnarstræti 4), SKÝ Bar/Kex happy hour-tíma. Ósamræmi við odyrastibjorinn.is: American Bar 1.700 (okkar 1.650), Kaffibarinn 1.700 (1.750), Íslenski barinn 1.800 (1.600); okkar gildi eru af eigin síðum.
+- Staðfesta á staðnum: English Pub happy hour, Slippbarinn 990 kr., stærð glass hjá Lemmy, Den Danske Kro, Dillon „Happy Víking“ (1.100 kr.), SKÝ, Tipsý, EDITION; Dubliner heimilisfang (Naustin 1 vs Hafnarstræti 4); Micro Bar happy hour-verð; Kex happy hour. Ósamræmi við odyrastibjorinn.is: American Bar 1.700 (okkar 1.650), Kaffibarinn 1.700 (1.750), Íslenski barinn 1.800 (1.600); okkar gildi eru af eigin síðum. Gaukurinn/Ægir/Bakken happy hour án staðfests verðs.
 - Aðlaga litamörk (happy hour-verð lenda öll í grænu).
 
 ## Git
