@@ -566,6 +566,11 @@ function refresh() {
     const os = openStatus(bar, now);
     button.className = `price-pin ${colorOf(bar, st)}${st.kind === "happy" ? " happy" : ""}${bar === selected ? " selected" : ""}${os && !os.open ? " closed" : ""}`;
     button.textContent = pinText(st);
+    if (st.price != null) {
+      const kr = document.createElement("small");
+      kr.textContent = "kr";
+      button.appendChild(kr);
+    }
     button.style.zIndex = String(bars.length - rank);
   });
 
