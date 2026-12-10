@@ -1018,12 +1018,6 @@ locateEl.addEventListener("click", () => {
 });
 
 refresh();
-// Ef einhver bar er á happy hour núna byrjar listinn á þeim (sían „Happy hour núna“ er sjálfvalin).
-if ([...states.values()].some((s) => s.kind === "happy")) {
-  filters.hh = true;
-  document.querySelector('#filters [data-f="hh"]').setAttribute("aria-pressed", "true");
-  refresh();
-}
 // Uppfæra á hverri mínútu (athugað á sekúndu fresti)
 let lastMinute = icelandNow().min;
 setInterval(() => {
@@ -1121,7 +1115,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v11";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v12";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
