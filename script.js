@@ -477,49 +477,67 @@ function popupContent(bar) {
   h.textContent = bar.name;
   const addr = document.createElement("div");
   addr.textContent = bar.address;
-  const price = document.createElement("div");
-  price.className = "big";
-  price.textContent = st.price != null ? `${fmt(st.price)} kr.` : "Verð óþekkt";
-  popup.append(close, h, addr, price);
-
-  const addLine = (text, cls) => {
+  const now = icelandNow();
+  const os = openStatus(bar, now);
+  const mk = (parent) => (text, cls) => {
     if (!text) return;
     const d = document.createElement("div");
     if (cls) d.className = cls;
     d.textContent = text;
-    popup.append(d);
+    parent.append(d);
   };
+  const addLine = mk(popup);
 
-  const now = icelandNow();
-  if (st.kind === "happy") {
-    addLine(`Happy hour núna, til kl. ${st.until}`, "hh");
-  } else if (st.kind === "regular") {
-    addLine("Venjulegt verð", "upd");
-  } else {
-    addLine(`Venjulegt verð þessa bars er óþekkt. Dæmigert verð í Reykjavík: ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)} kr.`, "upd");
-  }
+  // Aðalatriði: nafn, staðsetning, happy hour núna?, bjór/verð/stærð, happy hour-tímar, opnunartími
+  popup.append(close, h, addr);
+  const price = document.createElement("div");
+  price.className = "big";
+  price.textContent = st.price != null ? `${fmt(st.price)} kr.` : "Verð óþekkt";
+  const status = document.createElement("span");
+  status.className = st.kind === "happy" ? "chip chip-hh" : "chip";
+  status.textContent = st.kind === "happy" ? `Happy hour núna, til ${st.until}` : st.kind === "regular" ? "Venjulegt verð" : "Ekki happy hour";
+  const top = document.createElement("div");
+  top.className = "pop-price";
+  top.append(price, status);
+  popup.append(top);
   if (st.price != null) {
-    addLine(`${[bar.beer, sizeText(bar)].filter(Boolean).join(" · ")} · ~${fmt(perLiter(bar, st))} kr./l`);
+    addLine([bar.beer, sizeText(bar)].filter(Boolean).join(" · "));
   }
+  const hhText = bar.hh || (bar.happy || []).map((w) => `${w.days ? w.days.map((d) => ["sun", "mán", "þri", "mið", "fim", "fös", "lau"][d]).join("/") + " " : ""}${w.from}–${w.to}${w.price != null ? ` (${fmt(w.price)} kr.)` : ""}`).join(", ");
+  addLine(hhText ? `Happy hour: ${hhText}` : "Happy hour: ekki skráð", "hh");
+  if (os) {
+    const today = hoursRows(bar).find((r) => r.days.includes(now.dow));
+    addLine(`${openShort(os)}${today ? ` · ${today.text}` : ""}`, os.open ? "open-now" : "closed-now");
+  } else {
+    addLine("Opnunartími ekki skráður", "upd");
+  }
+
+  // Allt annað er enn skráð en er falið undir „Nánar“
+  const more = document.createElement("details");
+  more.className = "pop-more";
+  const sum = document.createElement("summary");
+  sum.textContent = "Nánar";
+  more.append(sum);
+  const add2 = mk(more);
+  if (st.kind === "typical") {
+    add2(`Venjulegt verð þessa bars er óþekkt. Dæmigert verð í Reykjavík: ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)} kr.`, "upd");
+  }
+  if (st.price != null) add2(`~${fmt(perLiter(bar, st))} kr. á lítra`);
   if (st.kind !== "happy") {
     const next = nextHappyToday(bar, now);
     if (next && next.price != null) {
-      addLine(`Happy hour í dag kl. ${next.from}–${next.to}: ${fmt(next.price)} kr. (byrjar ${inText(toMin(next.from) - now.min)})`, "hh");
+      add2(`Happy hour í dag kl. ${next.from}–${next.to}: ${fmt(next.price)} kr. (byrjar ${inText(toMin(next.from) - now.min)})`, "hh");
     }
   }
-  addLine(bar.hh ? `Happy hour: ${bar.hh}` : "");
-  addLine(bar.note, "upd");
+  add2(bar.note, "upd");
   const age = priceAge(bar);
   if (age) {
-    addLine(`Heimild: ${bar.source}, ${bar.updated} (staðfest ${age.text}${age.old ? " – gamalt verð" : ""})`, age.old ? "upd old" : "upd");
+    add2(`Heimild: ${bar.source}, ${bar.updated} (staðfest ${age.text}${age.old ? " – gamalt verð" : ""})`, age.old ? "upd old" : "upd");
   } else {
-    addLine("Engin staðfest verð enn", "upd");
+    add2("Engin staðfest verð enn", "upd");
   }
-  if (userPos) addLine(`Fjarlægð frá þér: ${distText(bar)} (í beinni línu)`, "upd");
-
-  const os = openStatus(bar, now);
+  if (userPos) add2(`Fjarlægð frá þér: ${distText(bar)} (í beinni línu)`, "upd");
   if (os) {
-    addLine(openShort(os), os.open ? "open-now" : "closed-now");
     const table = document.createElement("div");
     table.className = "hours";
     hoursRows(bar).forEach((r) => {
@@ -528,12 +546,12 @@ function popupContent(bar) {
       d.textContent = r.text;
       table.append(d);
     });
-    popup.append(table);
-    if (bar.hoursSource) addLine(`Opnunartími: ${bar.hoursSource}${bar.hoursUpdated ? `, ${bar.hoursUpdated}` : ""}`, "upd");
-    addLine(bar.hoursNote, "upd");
-  } else {
-    addLine("Opnunartími ekki skráður", "upd");
+    more.append(table);
+    if (bar.hoursSource) add2(`Opnunartími: ${bar.hoursSource}${bar.hoursUpdated ? `, ${bar.hoursUpdated}` : ""}`, "upd");
+    add2(bar.hoursNote, "upd");
   }
+  popup.append(more);
+  more.addEventListener("toggle", () => placePopup());
 
   const links = document.createElement("div");
   links.className = "map-links";
@@ -906,7 +924,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v5";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v6";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)

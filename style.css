@@ -438,3 +438,12 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 #map.moving .road.walk, #map.moving .road.walk-case { display: none; }
 #map.moving .street-label, #map.moving .landmark, #map.moving .water-label { text-shadow: none; }
 #map.moving .price-pin { box-shadow: none; }
+
+/* Sprettgluggi: aðeins aðalatriði, restin undir „Nánar“ */
+.pop-price { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .5rem; margin: .1rem 0; }
+.chip { font-size: .72rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; background: #eef1f4; color: #4b5563; }
+.chip-hh { background: #fff3c4; color: #7a5200; }
+.pop-more { margin-top: .4rem; font-size: .8rem; }
+.pop-more summary { cursor: pointer; color: #4b5563; text-decoration: underline; list-style: none; }
+.pop-more summary::-webkit-details-marker { display: none; }
+.pop-more[open] summary { margin-bottom: .2rem; }
