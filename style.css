@@ -1,6 +1,7 @@
 * { box-sizing: border-box; }
 
 :root {
+  --grey: #8a8f98;
   --green: #2e9e5b;
   --yellow: #e0a800;
   --red: #d6453d;
@@ -167,6 +168,10 @@ h1 { margin: 0; font-size: 1.25rem; }
   text-align: center;
   cursor: pointer;
 }
+.price-pin.grey { background: var(--grey); min-width: 28px; margin-left: -14px; }
+.price-pin.happy { box-shadow: 0 0 0 3px rgba(247, 201, 72, .95), 0 1px 4px rgba(0, 0, 0, .4); }
+.dot.grey { background: var(--grey); }
+.popup .hh { font-weight: 600; }
 .price-pin.selected { z-index: 1000 !important; outline: 3px solid var(--ink); }
 .price-pin.yellow { background: var(--yellow); }
 .price-pin.red { background: var(--red); }

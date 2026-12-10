@@ -43,24 +43,91 @@ tick();
 setInterval(tick, 1000);
 
 // ---------- Verð ----------
+//
+// Sýnt er alltaf venjulegt verð, nema á meðan happy hour stendur yfir á
+// viðkomandi bar (miðað við íslenskan tíma). Venjulegt verð hvers bars er
+// yfirleitt óþekkt; þá er sýnt dæmigert verð í Reykjavík (TYPICAL_REGULAR),
+// merkt sem áætlað.
 
 // Mörk fyrir verð á lítra (kr.)
 const GREEN_BELOW = 3500;
 const RED_FROM = 4500;
 
+// Dæmigert verð á bjór á krana utan happy hour (Guide to Iceland, 2026)
+const TYPICAL_REGULAR = { min: 1700, max: 1900 };
+
 // Þúsundaskil með punkti, t.d. 1.290
 const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
-const perLiter = (bar) => (bar.price / bar.ml) * 1000;
+const SHORT_DAYS = ["sun", "mán", "þri", "mið", "fim", "fös", "lau"];
 
-function colorOf(bar) {
-  const l = perLiter(bar);
+// Tími núna á Íslandi: { dow: 0–6 (0 = sunnudagur), min: mínútur frá miðnætti }.
+// Til prófunar má setja ?t=17:00 (og ?d=0–6) í slóðina.
+const nowParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: TIMEZONE,
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function icelandNow() {
+  const q = new URLSearchParams(location.search);
+  const p = Object.fromEntries(nowParts.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  let dow = WEEKDAY_INDEX[p.weekday];
+  let min = Number(p.hour) * 60 + Number(p.minute);
+  const t = /^(\d{1,2}):(\d{2})$/.exec(q.get("t") || "");
+  if (t) min = Number(t[1]) * 60 + Number(t[2]);
+  if (q.has("d") && /^[0-6]$/.test(q.get("d"))) dow = Number(q.get("d"));
+  return { dow, min };
+}
+
+const toMin = (hhmm) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+
+const windowDays = (w) => w.days || [0, 1, 2, 3, 4, 5, 6];
+const isActive = (w, now) =>
+  windowDays(w).includes(now.dow) && toMin(w.from) <= now.min && now.min < toMin(w.to);
+
+// Hvaða verð gildir núna á þessum bar?
+//   kind "happy"   – happy hour stendur yfir (price, until)
+//   kind "regular" – þekkt venjulegt verð bars
+//   kind "typical" – verð bars óþekkt, dæmigert verð áætlað
+function priceNow(bar, now) {
+  const w = (bar.happy || []).find((x) => x.price != null && isActive(x, now));
+  if (w) return { kind: "happy", price: w.price, until: w.to };
+  if (bar.regular != null) return { kind: "regular", price: bar.regular };
+  return { kind: "typical", price: null };
+}
+
+// Næsta happy hour í dag (ef eitthvert er eftir)
+function nextHappyToday(bar, now) {
+  const later = (bar.happy || [])
+    .filter((x) => windowDays(x).includes(now.dow) && toMin(x.from) > now.min)
+    .sort((a, b) => toMin(a.from) - toMin(b.from));
+  return later[0] || null;
+}
+
+const perLiter = (bar, st) => (st.price != null ? (st.price / bar.ml) * 1000 : Infinity);
+
+function colorOf(bar, st) {
+  if (st.kind === "typical") return "grey";
+  const l = perLiter(bar, st);
   if (l < GREEN_BELOW) return "green";
   if (l < RED_FROM) return "yellow";
   return "red";
 }
 
-const bars = BARS.slice().sort((a, b) => perLiter(a) - perLiter(b));
+const pinText = (st) =>
+  st.price != null ? fmt(st.price) : `${TYPICAL_REGULAR.min / 1000}–${TYPICAL_REGULAR.max / 1000}k`.replace(/\./g, ",");
+
+const sizeText = (bar) => (bar.mlAssumed ? `${bar.ml} ml (stærð óstaðfest)` : `${bar.ml} ml`);
+
+const bars = BARS.slice();
+const states = new Map(); // bar -> priceNow(...) núna
+let sorted = bars;
 
 // ---------- Kort (teiknað sjálft, engin utanaðkomandi tenging) ----------
 // Götu- og strandgögn koma úr mapdata.js (OpenStreetMap). Hnit eru færð í
@@ -202,6 +269,7 @@ function render() {
 }
 
 function popupContent(bar) {
+  const st = states.get(bar);
   popup.replaceChildren();
   const close = document.createElement("button");
   close.type = "button";
@@ -215,16 +283,39 @@ function popupContent(bar) {
   addr.textContent = bar.address;
   const price = document.createElement("div");
   price.className = "big";
-  price.textContent = `${fmt(bar.price)} kr.`;
-  const detail = document.createElement("div");
-  detail.textContent = `${bar.ml} ml · ${bar.beer} · ${fmt(perLiter(bar))} kr./l`;
-  const upd = document.createElement("div");
-  upd.className = "upd";
-  upd.textContent = bar.updated ? `Staðfest: ${bar.updated}` : "Verð óstaðfest (dæmi)";
-  popup.append(close, h, addr, price, detail, upd);
+  price.textContent =
+    st.price != null ? `${fmt(st.price)} kr.` : `~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)} kr.`;
+  popup.append(close, h, addr, price);
+
+  const addLine = (text, cls) => {
+    if (!text) return;
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = text;
+    popup.append(d);
+  };
+
+  const now = icelandNow();
+  if (st.kind === "happy") {
+    addLine(`Happy hour núna, til kl. ${st.until}`, "hh");
+  } else if (st.kind === "regular") {
+    addLine("Venjulegt verð", "upd");
+  } else {
+    addLine("Venjulegt verð (áætlað – dæmigert verð í Reykjavík)", "upd");
+  }
+  if (st.price != null) {
+    addLine(`${[bar.beer, sizeText(bar)].filter(Boolean).join(" · ")} · ~${fmt(perLiter(bar, st))} kr./l`);
+  }
+  if (st.kind !== "happy") {
+    const next = nextHappyToday(bar, now);
+    if (next && next.price != null) addLine(`Happy hour í dag kl. ${next.from}–${next.to}: ${fmt(next.price)} kr.`, "hh");
+  }
+  addLine(bar.hh ? `Happy hour: ${bar.hh}` : "");
+  addLine(bar.note, "upd");
+  addLine(bar.updated ? `Heimild: ${bar.source}, ${bar.updated}` : "Engin staðfest verð enn", "upd");
 }
 
-const pinOf = new Map(); // bar -> { button, item, listItem }
+const pinOf = new Map(); // bar -> { button, item }
 
 function select(bar) {
   if (selected) pinOf.get(selected).button.classList.remove("selected");
@@ -242,14 +333,11 @@ function select(bar) {
   render();
 }
 
-// Merki fyrir hvern bar (ódýrastir efst)
-bars.forEach((bar, rank) => {
+// Merki fyrir hvern bar
+bars.forEach((bar) => {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `price-pin ${colorOf(bar)}`;
   button.title = bar.name;
-  button.textContent = fmt(bar.price);
-  button.style.zIndex = String(bars.length - rank);
   button.addEventListener("click", (e) => {
     e.stopPropagation();
     select(bar);
@@ -258,42 +346,101 @@ bars.forEach((bar, rank) => {
   pinOf.set(bar, { button, item });
 });
 
-// Listi
 const listEl = document.getElementById("list");
-bars.forEach((bar) => {
-  const color = colorOf(bar);
-  const row = document.createElement("button");
-  row.type = "button";
-  row.className = "bar-item";
+const hhCountEl = document.getElementById("hh-count");
 
-  const left = document.createElement("span");
-  const name = document.createElement("span");
-  name.className = "name";
-  name.textContent = bar.name;
-  const meta = document.createElement("span");
-  meta.className = "meta";
-  meta.textContent = `${bar.address} · ${bar.ml} ml`;
-  left.append(name, document.createElement("br"), meta);
+// Uppfærir verð, merki, lista og sprettglugga miðað við tímann núna.
+function refresh() {
+  const now = icelandNow();
+  bars.forEach((bar) => states.set(bar, priceNow(bar, now)));
 
-  const right = document.createElement("span");
-  right.className = "price";
-  right.style.color = `var(--${color})`;
-  right.textContent = `${fmt(bar.price)} kr.`;
-  const pl = document.createElement("span");
-  pl.className = "per-l";
-  pl.textContent = `${fmt(perLiter(bar))} kr./l`;
-  right.append(pl);
-
-  row.append(left, right);
-  row.addEventListener("click", () => {
-    const [x, y] = project([bar.lng, bar.lat]);
-    view.cx = x;
-    view.cy = y;
-    view.s = Math.max(view.s, 1.2);
-    select(bar);
+  // Ódýrastir efst; áætluð verð síðast (í stafrófsröð).
+  sorted = bars.slice().sort((a, b) => {
+    const sa = states.get(a);
+    const sb = states.get(b);
+    const ta = sa.kind === "typical";
+    const tb = sb.kind === "typical";
+    if (ta !== tb) return ta ? 1 : -1;
+    if (ta) return a.name.localeCompare(b.name, "is");
+    return perLiter(a, sa) - perLiter(b, sb);
   });
-  listEl.append(row);
-});
+
+  sorted.forEach((bar, rank) => {
+    const st = states.get(bar);
+    const { button } = pinOf.get(bar);
+    button.className = `price-pin ${colorOf(bar, st)}${st.kind === "happy" ? " happy" : ""}${bar === selected ? " selected" : ""}`;
+    button.textContent = pinText(st);
+    button.style.zIndex = String(bars.length - rank);
+  });
+
+  const rows = sorted.map((bar) => {
+    const st = states.get(bar);
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "bar-item";
+
+    const left = document.createElement("span");
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = bar.name;
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = bar.address;
+    left.append(name, document.createElement("br"), meta);
+
+    const right = document.createElement("span");
+    right.className = "price";
+    right.style.color = `var(--${colorOf(bar, st)})`;
+    const sub = document.createElement("span");
+    sub.className = "per-l";
+    if (st.kind === "happy") {
+      right.textContent = `${fmt(st.price)} kr.`;
+      sub.textContent = `happy hour til ${st.until}`;
+      sub.style.color = "var(--green)";
+      sub.style.fontWeight = "600";
+    } else if (st.kind === "regular") {
+      right.textContent = `${fmt(st.price)} kr.`;
+      sub.textContent = "venjulegt verð";
+    } else {
+      right.textContent = `~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`;
+      right.style.fontWeight = "500";
+      right.style.fontSize = ".85rem";
+      sub.textContent = "venjulegt verð (áætlað)";
+    }
+    right.append(sub);
+
+    row.append(left, right);
+    row.addEventListener("click", () => {
+      const [x, y] = project([bar.lng, bar.lat]);
+      view.cx = x;
+      view.cy = y;
+      view.s = Math.max(view.s, 1.2);
+      select(bar);
+    });
+    return row;
+  });
+  listEl.replaceChildren(...rows);
+
+  const n = bars.filter((b) => states.get(b).kind === "happy").length;
+  const hh = String(Math.floor(now.min / 60)).padStart(2, "0");
+  const mm = String(now.min % 60).padStart(2, "0");
+  hhCountEl.textContent = n
+    ? `Kl. ${hh}:${mm}: ${n} ${n === 1 ? "bar er" : "barir eru"} á happy hour-verði núna.`
+    : `Kl. ${hh}:${mm}: enginn bar á happy hour-verði núna.`;
+
+  if (selected) popupContent(selected);
+}
+
+refresh();
+// Uppfæra á hverri mínútu (athugað á sekúndu fresti)
+let lastMinute = icelandNow().min;
+setInterval(() => {
+  const m = icelandNow().min;
+  if (m !== lastMinute) {
+    lastMinute = m;
+    refresh();
+  }
+}, 1000);
 
 // Sýna alla bari í upphafi
 function fitToBars() {

@@ -1,30 +1,58 @@
 // Gögn um bari í miðbæ Reykjavíkur.
 //
-// ATH: VERÐIN ERU DÆMI (óstaðfest) þar til þau hafa verið athuguð á hverjum
-// stað. Uppfærðu þau hér. Staðsetningar eru sóttar úr OpenStreetMap út frá
-// heimilisfangi (gætu verið nokkra metra frá réttum stað).
+// VERÐ: Síðan sýnir venjulegt verð (regular), nema á meðan happy hour stendur
+// yfir (happy), miðað við íslenskan tíma. Engin verð eru ágiskuð:
+//  - regular: null = venjulegt verð þessa bars er óþekkt. Þá er sýnt dæmigert
+//    verð í Reykjavík (1.700–1.900 kr., sjá TYPICAL_REGULAR í script.js).
+//  - happy-verðin eru úr heimildinni hér að neðan (staðfest 4. des. 2026).
+//
+// STAÐSETNING: Hnit eru sótt úr OpenStreetMap út frá heimilisfangi og gætu
+// verið nokkra metra frá réttum stað (merkt í note þar sem það á við).
 //
 // Reitir:
-//   name     – nafn staðarins
-//   address  – heimilisfang
-//   lat, lng – staðsetning á korti
-//   price    – verð á bjór á krana (kr.)
-//   ml       – stærð glass í ml (oftast 500 eða 400)
-//   beer     – hvaða bjór verðið á við
-//   updated  – hvenær verðið var síðast staðfest ("" = óstaðfest)
+//   name       – nafn staðarins
+//   address    – heimilisfang
+//   lat, lng   – staðsetning á korti
+//   regular    – venjulegt verð á bjór á krana (kr.), null = óþekkt
+//   happy      – listi af happy hour-gluggum:
+//                  { days: [0–6] (0 = sunnudagur; sleppa = alla daga),
+//                    from: "16:00", to: "19:00", price: 900 }
+//   hh         – happy hour sem texti til sýnis
+//   ml         – stærð glass í ml
+//   mlAssumed  – true ef stærðin er ágiskun (heimild nefnir hana ekki)
+//   beer       – hvaða bjór verðið á við ("" = ótilgreint)
+//   note       – aukaathugasemd
+//   updated    – hvenær verðið var síðast staðfest ("" = óstaðfest)
+//   source     – heimild
+
+const SRC_GTI = "Guide to Iceland, happy hour-listi";
+
 const BARS = [
-  { name: "Lebowski Bar",     address: "Laugavegur 20a",       lat: 64.14569, lng: -21.92966, price: 1290, ml: 500, beer: "Gull",           updated: "" },
-  { name: "Kaffibarinn",      address: "Bergstaðastræti 1",    lat: 64.14595, lng: -21.93133, price: 1390, ml: 500, beer: "Viking",         updated: "" },
-  { name: "Ölstofan",         address: "Vegamótastígur 4",     lat: 64.14560, lng: -21.93105, price: 1450, ml: 500, beer: "Gull",           updated: "" },
-  { name: "Dillon",           address: "Laugavegur 30",        lat: 64.14527, lng: -21.92747, price: 1350, ml: 500, beer: "Gull",           updated: "" },
-  { name: "Prikið",           address: "Bankastræti 12",       lat: 64.14653, lng: -21.93358, price: 1300, ml: 500, beer: "Viking",         updated: "" },
-  { name: "English Pub",      address: "Austurstræti 12",      lat: 64.14756, lng: -21.93929, price: 1500, ml: 500, beer: "Gull",           updated: "" },
-  { name: "Ölsmiðjan",        address: "Lækjargata 10",        lat: 64.14629, lng: -21.93831, price: 1590, ml: 500, beer: "Tuborg",         updated: "" },
-  { name: "Íslenski barinn",  address: "Ingólfsstræti 1a",     lat: 64.14692, lng: -21.93314, price: 1690, ml: 500, beer: "Gull",           updated: "" },
-  { name: "Session Craft Bar",address: "Bankastræti 14",       lat: 64.14641, lng: -21.93332, price: 1790, ml: 400, beer: "Craft á krana",  updated: "" },
-  { name: "Skúli Craft Bar",  address: "Aðalstræti 9",         lat: 64.14753, lng: -21.94163, price: 1890, ml: 400, beer: "Craft á krana",  updated: "" },
-  { name: "Micro Bar",        address: "Austurstræti 6",       lat: 64.14775, lng: -21.94048, price: 1990, ml: 400, beer: "Craft á krana",  updated: "" },
-  { name: "Mikkeller & Friends", address: "Hverfisgata 12",    lat: 64.14706, lng: -21.93291, price: 2200, ml: 400, beer: "Mikkeller",      updated: "" },
-  { name: "Bryggjan Brugghús",address: "Grandagarður 8",       lat: 64.15331, lng: -21.94858, price: 1700, ml: 400, beer: "Bryggjan IPA",   updated: "" },
-  { name: "Kex Hostel Bar",   address: "Skúlagata 28",         lat: 64.14541, lng: -21.91952, price: 1600, ml: 500, beer: "Gull",           updated: "" },
+  // --- Með staðfest happy hour-verð ---
+  { name: "The English Pub",   address: "Austurstræti 12",    lat: 64.14756, lng: -21.93929, regular: null, happy: [{ from: "16:00", to: "19:00", price: 770 }],  hh: "Daglega 16–19", ml: 500, mlAssumed: true, beer: "", note: "", updated: "2026-12-04", source: SRC_GTI },
+  { name: "Lebowski Bar",      address: "Laugavegur 20a",     lat: 64.14569, lng: -21.92966, regular: null, happy: [{ from: "16:00", to: "19:00", price: 900 }],  hh: "Daglega 16–19", ml: 500, mlAssumed: true, beer: "", note: "Bjór og vín á 900 kr. í happy hour.", updated: "2026-12-04", source: SRC_GTI },
+  { name: "Kaldi Bar",         address: "Laugavegur 20b",     lat: 64.14557, lng: -21.92953, regular: null, happy: [{ from: "16:00", to: "19:00", price: 900 }],  hh: "Daglega 16–19", ml: 500, mlAssumed: true, beer: "", note: "Heimild nefnir Laugavegur 20a; staðsetning áætluð.", updated: "2026-12-04", source: SRC_GTI },
+  { name: "SKÝ Bar",           address: "Ingólfsstræti 1",    lat: 64.14921, lng: -21.93072, regular: null, happy: [{ from: "18:00", to: "20:00", price: 900 }],  hh: "Daglega 18–20, seinni happy hour 20–23", ml: 500, mlAssumed: true, beer: "", note: "Verð í seinni happy hour (20–23) er ekki staðfest.", updated: "2026-12-04", source: SRC_GTI },
+  { name: "Skúli Craft Bar",   address: "Aðalstræti 9",       lat: 64.14753, lng: -21.94163, regular: null, happy: [{ from: "14:00", to: "19:00", price: 900 }],  hh: "Daglega 14–19", ml: 500, mlAssumed: true, beer: "Valdir bjórar", note: "", updated: "2026-12-04", source: SRC_GTI },
+  { name: "Litli Barinn",      address: "Ránargata 4a",       lat: 64.14940, lng: -21.94445, regular: null, happy: [{ from: "15:00", to: "18:00", price: 900 }],  hh: "Daglega 15–18", ml: 500, mlAssumed: true, beer: "", note: "", updated: "2026-12-04", source: SRC_GTI },
+  { name: "The Irishman Pub",  address: "Klapparstígur 27",   lat: 64.14640, lng: -21.92840, regular: null, happy: [{ from: "12:00", to: "19:00", price: 900 }],  hh: "Daglega 12–19", ml: 500, mlAssumed: true, beer: "", note: "Staðsetning áætluð (götunúmer fannst ekki nákvæmlega).", updated: "2026-12-04", source: SRC_GTI },
+  { name: "KíKí Queer Bar",    address: "Laugavegur 22",      lat: 64.14558, lng: -21.92923, regular: null, happy: [{ days: [4, 5, 6], from: "21:00", to: "24:00", price: 900 }], hh: "Fim–lau 21–24", ml: 500, mlAssumed: true, beer: "", note: "", updated: "2026-12-04", source: SRC_GTI },
+  { name: "Sæta Svínið",       address: "Hafnarstræti 1–3",   lat: 64.14835, lng: -21.94075, regular: null, happy: [{ from: "15:00", to: "18:00", price: 1020 }], hh: "Daglega 15–18", ml: 500, mlAssumed: true, beer: "", note: "", updated: "2026-12-04", source: SRC_GTI },
+  { name: "Bastard Brew & Food", address: "Vegamótastígur 4", lat: 64.14570, lng: -21.93098, regular: null, happy: [{ from: "15:00", to: "18:00", price: 1150 }], hh: "Daglega 15–18", ml: 500, mlAssumed: true, beer: "", note: "Auk þess 510 kr. afsláttur af stórum krönum í happy hour.", updated: "2026-12-04", source: SRC_GTI },
+
+  // --- Happy hour án staðfests verðs ---
+  { name: "Den Danske Kro",    address: "Ingólfsstræti 3",    lat: 64.14637, lng: -21.93362, regular: null, happy: [], hh: "Daglega 16–19", ml: 500, mlAssumed: true, beer: "", note: "Tveir fyrir einn af víni og bjór á krana í happy hour (verð ekki gefið upp).", updated: "", source: SRC_GTI },
+  { name: "Prikið",            address: "Bankastræti 12",     lat: 64.14653, lng: -21.93358, regular: null, happy: [], hh: "Daglega 16–19, stundum til 20", ml: 500, mlAssumed: true, beer: "", note: "Verð í happy hour ekki staðfest.", updated: "", source: "Guide to Iceland / Grapevine" },
+
+  // --- Ekkert verð staðfest ---
+  { name: "Dillon",            address: "Laugavegur 30",      lat: 64.14527, lng: -21.92747, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Kaffibarinn",       address: "Bergstaðastræti 1",  lat: 64.14595, lng: -21.93133, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Ölstofan",          address: "Vegamótastígur 4",   lat: 64.14552, lng: -21.93112, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Ölsmiðjan",         address: "Lækjargata 10",      lat: 64.14629, lng: -21.93831, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Íslenski barinn",   address: "Ingólfsstræti 1a",   lat: 64.14692, lng: -21.93314, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Session Craft Bar", address: "Bankastræti 14",     lat: 64.14641, lng: -21.93332, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Micro Bar",         address: "Austurstræti 6",     lat: 64.14775, lng: -21.94048, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Mikkeller & Friends", address: "Hverfisgata 12",   lat: 64.14706, lng: -21.93291, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Bryggjan Brugghús", address: "Grandagarður 8",     lat: 64.15331, lng: -21.94858, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
+  { name: "Kex Hostel Bar",    address: "Skúlagata 28",       lat: 64.14541, lng: -21.91952, regular: null, happy: [], hh: "", ml: 500, mlAssumed: true, beer: "", note: "", updated: "", source: "" },
 ];
