@@ -72,6 +72,8 @@ const nowParts = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
+// „Klukkan“ flipinn: notandinn getur skoðað verð og opnunartíma á öðrum tíma en núna.
+let timeOverride = null; // { min, dow } þar sem dow = null þýðir dagurinn í dag
 function icelandNow() {
   const q = new URLSearchParams(location.search);
   const p = Object.fromEntries(nowParts.formatToParts(new Date()).map((x) => [x.type, x.value]));
@@ -80,6 +82,7 @@ function icelandNow() {
   const t = /^(\d{1,2}):(\d{2})$/.exec(q.get("t") || "");
   if (t) min = Number(t[1]) * 60 + Number(t[2]);
   if (q.has("d") && /^[0-6]$/.test(q.get("d"))) dow = Number(q.get("d"));
+  if (timeOverride) return { dow: timeOverride.dow == null ? dow : timeOverride.dow, min: timeOverride.min };
   return { dow, min };
 }
 
@@ -175,6 +178,24 @@ function priceAge(bar) {
   else if (days < 60) text = `fyrir ${Math.floor(days / 7)} vikum`;
   else text = `fyrir ${Math.floor(days / 30)} mánuðum`;
   return { days, text, old: days > OLD_AFTER_DAYS };
+}
+
+const MONTHS_IS = ["jan.", "feb.", "mars", "apr.", "maí", "jún.", "júl.", "ágú.", "sep.", "okt.", "nóv.", "des."];
+const DAY_NAMES_IS = ["sunnudag", "mánudag", "þriðjudag", "miðvikudag", "fimmtudag", "föstudag", "laugardag"];
+function fmtDateIs(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${day}. ${MONTHS_IS[month - 1]} ${year}`;
+}
+// Flipi um staðfest/óstaðfest verð með dagsetningunni þegar nýjasta verðið var skráð
+function verifiedChip(bar, st) {
+  const ver = priceVerified(bar, st);
+  if (ver === null) return null;
+  const date = bar.updated ? fmtDateIs(bar.updated) : null;
+  const age = priceAge(bar);
+  if (ver) {
+    return { text: date ? `✓ Staðfest verð síðan ${date}${age && age.old ? " (gamalt)" : ""}` : "✓ Staðfest verð", cls: age && age.old ? "chip-old" : "chip-ok" };
+  }
+  return { text: date ? `Óstaðfest verð (skráð ${date})` : "Óstaðfest verð", cls: "chip-unc" };
 }
 
 // „eftir 25 mín.“ / „eftir 2 klst. 10 mín.“
@@ -611,16 +632,17 @@ function popupContent(bar) {
   const top = document.createElement("div");
   top.className = "pop-price";
   top.append(price, status);
-  const verP = priceVerified(bar, st);
-  if (verP !== null) {
+  const vchipP = verifiedChip(bar, st);
+  if (vchipP) {
     const vc = document.createElement("span");
-    vc.className = `chip ${verP ? "chip-ok" : "chip-unc"}`;
-    vc.textContent = verP ? "✓ Staðfest verð" : "Óstaðfest verð";
+    vc.className = `chip ${vchipP.cls}`;
+    vc.textContent = vchipP.text;
     top.append(vc);
   }
   popup.append(top);
   if (st.price != null) {
     addLine([bar.beer, sizeText(bar)].filter(Boolean).join(" · "));
+    addLine(`≈ ${fmt(perLiter(bar, st) / 2)} kr. á 0,5 l`, "half");
   }
   const hhText = bar.hh || (bar.happy || []).map((w) => `${w.days ? w.days.map((d) => ["sun", "mán", "þri", "mið", "fim", "fös", "lau"][d]).join("/") + " " : ""}${w.from}–${w.to}${w.price != null ? ` (${fmt(w.price)} kr.)` : ""}`).join(", ");
   addLine(hhText ? `Happy hour: ${hhText}` : "Happy hour: ekki skráð", "hh");
@@ -787,7 +809,7 @@ function refresh() {
     button.style.zIndex = String(bars.length - rank);
   });
 
-  const rows = visible.map((bar) => {
+  const makeRow = (bar) => {
     const st = states.get(bar);
     const row = document.createElement("button");
     row.type = "button";
@@ -816,6 +838,12 @@ function refresh() {
     meta.className = "meta";
     meta.textContent = userPos ? `${bar.address} · ${distText(bar)}` : bar.address;
     mid.append(name, meta);
+    if (st.price != null) {
+      const half = document.createElement("span");
+      half.className = "half";
+      half.textContent = `≈ ${fmt(perLiter(bar, st) / 2)} kr. á 0,5 l`;
+      mid.append(half);
+    }
     if (os) {
       const o = document.createElement("span");
       o.className = `open-state ${os.open ? "is-open" : "is-closed"}`;
@@ -833,13 +861,12 @@ function refresh() {
     if (st.kind === "happy") {
       chip(`Happy hour til ${st.until}`, "chip-hh");
     } else if (st.kind === "regular") {
-      const age = priceAge(bar);
-      chip(age ? `Venjulegt verð · ${age.text}${age.old ? " (gamalt)" : ""}` : "Venjulegt verð", age && age.old ? "chip-old" : "");
+      chip("Venjulegt verð");
     } else {
       chip(`Verð óþekkt · dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`);
     }
-    const ver = priceVerified(bar, st);
-    if (ver !== null) chip(ver ? "✓ Staðfest verð" : "Óstaðfest verð", ver ? "chip-ok" : "chip-unc");
+    const vchip = verifiedChip(bar, st);
+    if (vchip) chip(vchip.text, vchip.cls);
     if (st.kind !== "happy") {
       const next = nextHappyToday(bar, now);
       if (next && next.price != null) chip(`Happy hour byrjar ${inText(toMin(next.from) - now.min)}`, "chip-soon");
@@ -859,11 +886,35 @@ function refresh() {
       flyTo(to);
     });
     return row;
-  });
+  };
+  const rows = visible.map(makeRow);
   if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = filters.hh || filters.open || filters.cheap ? "Enginn bar fannst með þessum síum. Prófaðu að slökkva á einni." : "Enginn bar fannst.";
+    const msg = document.createElement("div");
+    msg.className = "empty-msg";
+    const anyFilter = filters.hh || filters.open || filters.cheap || hideClosed || query;
+    msg.textContent = anyFilter ? "Enginn bar fannst með þessum síum eða leit." : "Enginn bar fannst.";
+    empty.append(msg);
+    if (anyFilter) {
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "empty-btn";
+      reset.textContent = "Slökkva á síum og leit";
+      reset.addEventListener("click", resetFilters);
+      empty.append(reset);
+    }
+    const suggestions = sorted.filter((candidate) => {
+      const os = openStatus(candidate, now);
+      return states.get(candidate).price != null && os && os.open;
+    }).slice(0, 3);
+    if (suggestions.length) {
+      const sub = document.createElement("div");
+      sub.className = "empty-sub";
+      sub.textContent = timeOverride ? "Ódýrustu opnu staðirnir á þessum tíma:" : "Ódýrustu opnu staðirnir núna:";
+      empty.append(sub);
+      suggestions.forEach((candidate) => empty.append(makeRow(candidate)));
+    }
     rows.push(empty);
   }
   listEl.replaceChildren(...rows);
@@ -871,9 +922,11 @@ function refresh() {
   const n = bars.filter((b) => states.get(b).kind === "happy").length;
   const hh = String(Math.floor(now.min / 60)).padStart(2, "0");
   const mm = String(now.min % 60).padStart(2, "0");
+  const nowWord = timeOverride ? "" : " núna";
+  const whenText = timeOverride ? `🕓 Sýni kl. ${hh}:${mm}${timeOverride.dow == null ? "" : ` á ${DAY_NAMES_IS[timeOverride.dow]}`} · ` : "";
   hhCountEl.textContent = n
-    ? `Kl. ${hh}:${mm}: ${n} ${n === 1 ? "bar er" : "barir eru"} á happy hour-verði núna.`
-    : `Kl. ${hh}:${mm}: enginn bar á happy hour-verði núna.`;
+    ? `${whenText}Kl. ${hh}:${mm}: ${n} ${n === 1 ? "bar er" : "barir eru"} á happy hour-verði${nowWord}.`
+    : `${whenText}Kl. ${hh}:${mm}: enginn bar á happy hour-verði${nowWord}.`;
 
   if (selected) {
     popupContent(selected);
@@ -966,13 +1019,55 @@ document.getElementById("search-clear").addEventListener("click", () => {
   searchEl.dispatchEvent(new Event("input"));
   searchEl.focus();
 });
-document.querySelectorAll("#filters .fchip").forEach((btn) => {
+document.querySelectorAll("#filters .fchip[data-f]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const f = btn.dataset.f;
     filters[f] = !filters[f];
     btn.setAttribute("aria-pressed", String(filters[f]));
     refresh();
   });
+});
+// Slökkva á öllum síum og leit (notað í „enginn bar fannst“)
+function resetFilters() {
+  filters.hh = filters.open = filters.cheap = false;
+  document.querySelectorAll("#filters .fchip[data-f]").forEach((btn) => btn.setAttribute("aria-pressed", "false"));
+  hideClosed = false;
+  document.getElementById("hide-closed").checked = false;
+  searchEl.value = "";
+  query = "";
+  searchWrap.classList.remove("has-text");
+  refresh();
+}
+
+// „Klukkan“: skoða verð og opnunartíma á völdum tíma (t.d. kl. 20:00 í kvöld)
+const whenChip = document.getElementById("when-chip");
+const whenPanel = document.getElementById("when");
+const whenTime = document.getElementById("when-time");
+const whenDay = document.getElementById("when-day");
+function applyWhen() {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(whenTime.value);
+  timeOverride = match ? { min: Number(match[1]) * 60 + Number(match[2]), dow: whenDay.value === "" ? null : Number(whenDay.value) } : null;
+  const active = !!timeOverride;
+  whenChip.setAttribute("aria-pressed", String(active));
+  whenChip.textContent = active ? `🕓 ${whenTime.value}${timeOverride.dow == null ? "" : " · " + DAY_NAMES_IS[timeOverride.dow].slice(0, 3)}` : "🕓 Klukkan";
+  refresh();
+}
+whenChip.addEventListener("click", () => {
+  whenPanel.hidden = !whenPanel.hidden;
+  whenChip.setAttribute("aria-expanded", String(!whenPanel.hidden));
+});
+whenTime.addEventListener("input", applyWhen);
+whenDay.addEventListener("change", applyWhen);
+document.querySelectorAll(".when-quick [data-t]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    whenTime.value = btn.dataset.t;
+    applyWhen();
+  });
+});
+document.getElementById("when-now").addEventListener("click", () => {
+  whenTime.value = "";
+  whenDay.value = "";
+  applyWhen();
 });
 document.getElementById("hide-closed").addEventListener("change", (e) => {
   hideClosed = e.target.checked;
@@ -1115,7 +1210,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v12";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v13";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)

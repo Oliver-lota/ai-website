@@ -52,6 +52,27 @@
       <button type="button" class="fchip" data-f="hh" aria-pressed="false">🍺 Happy hour núna</button>
       <button type="button" class="fchip" data-f="open" aria-pressed="false">🕒 Opið núna</button>
       <button type="button" class="fchip" data-f="cheap" aria-pressed="false">💚 ≤ 1.300 kr.</button>
+      <button type="button" class="fchip" id="when-chip" aria-pressed="false" aria-expanded="false">🕓 Klukkan</button>
+    </div>
+    <div class="when" id="when" hidden>
+      <span class="when-title">Sýna verð og opið kl.</span>
+      <input type="time" id="when-time" step="900" aria-label="Klukkan">
+      <select id="when-day" aria-label="Dagur">
+        <option value="">Í dag</option>
+        <option value="1">Á mánudag</option>
+        <option value="2">Á þriðjudag</option>
+        <option value="3">Á miðvikudag</option>
+        <option value="4">Á fimmtudag</option>
+        <option value="5">Á föstudag</option>
+        <option value="6">Á laugardag</option>
+        <option value="0">Á sunnudag</option>
+      </select>
+      <span class="when-quick">
+        <button type="button" data-t="18:00">18:00</button>
+        <button type="button" data-t="20:00">20:00</button>
+        <button type="button" data-t="22:00">22:00</button>
+        <button type="button" id="when-now">Núna</button>
+      </span>
     </div>
   </div>
 
