@@ -37,7 +37,10 @@
   </details>
 
   <div class="toolbar">
-    <input id="search" type="search" placeholder="Leita að bar…" aria-label="Leita að bar" autocomplete="off">
+    <div class="search-wrap" id="search-wrap">
+      <input id="search" type="search" placeholder="Leita að bar…" aria-label="Leita að bar" autocomplete="off">
+      <button id="search-clear" class="search-clear" type="button" aria-label="Hreinsa leit">×</button>
+    </div>
     <select id="sort" aria-label="Raða eftir">
       <option value="price">Raða eftir verði</option>
       <option value="dist" disabled>Raða eftir fjarlægð</option>

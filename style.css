@@ -518,3 +518,30 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
   .toolbar { flex-wrap: wrap; }
   .toolbar input[type="search"] { flex: 1 1 8rem; }
 }
+
+/* Leitarreitur með × */
+.search-wrap { position: relative; flex: 1; min-width: 10rem; max-width: 20rem; }
+.toolbar .search-wrap input[type="search"] { width: 100%; min-width: 0; max-width: none; padding-right: 2rem; }
+.toolbar input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.search-clear {
+  display: none;
+  position: absolute;
+  right: .25rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #e5e7eb;
+  color: #4b5563;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.toolbar .search-clear { border: 0; padding: 0; border-radius: 50%; background: #e5e7eb; }
+.search-wrap.has-text .search-clear { display: block; }
+@media (max-width: 720px) {
+  .search-wrap { flex: 1 1 8rem; min-width: 0; max-width: none; }
+}

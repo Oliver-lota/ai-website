@@ -845,9 +845,17 @@ const sortEl = document.getElementById("sort");
 const locateEl = document.getElementById("locate");
 const locStatusEl = document.getElementById("loc-status");
 
+const searchWrap = document.getElementById("search-wrap");
 searchEl.addEventListener("input", () => {
   query = norm(searchEl.value.trim());
+  searchWrap.classList.toggle("has-text", searchEl.value !== "");
   refresh();
+});
+// × hægra megin í leitarreitnum eyðir allri leitinni
+document.getElementById("search-clear").addEventListener("click", () => {
+  searchEl.value = "";
+  searchEl.dispatchEvent(new Event("input"));
+  searchEl.focus();
 });
 document.querySelectorAll("#filters .fchip").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1004,7 +1012,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v8";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v9";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
@@ -1047,7 +1055,7 @@ mapEl.addEventListener("pointerdown", (e) => {
     drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId, fromPin: true, started: false };
     return;
   }
-  mapEl.setPointerCapture(e.pointerId);
+  try { mapEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   drag = { x: e.clientX, y: e.clientY, moved: 0 };
 });
 mapEl.addEventListener("pointermove", (e) => {
@@ -1089,7 +1097,11 @@ mapEl.addEventListener("pointerup", (e) => {
     drag = null;
     return;
   }
-  if (drag && !drag.fromPin && drag.moved < 4) select(null);
+  if (drag && !drag.fromPin && drag.moved < 4) {
+    select(null);
+    // Í síma: smellur á kortið lokar opinni skúffu
+    if (isPhone() && layoutEl.dataset.sheet !== "closed") setSheet("closed");
+  }
   drag = null;
 });
 mapEl.addEventListener("pointercancel", (e) => {
