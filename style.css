@@ -313,7 +313,8 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 .notice summary::-webkit-details-marker { display: none; }
 .notice .more { text-decoration: underline; opacity: .7; margin-left: .3rem; }
 .notice[open] .more { display: none; }
-.sheet-handle { display: none; }
+.sheet { display: contents; }
+.sheet-head, .open-sheet { display: none; }
 
 /* Snertitæki: stærri snertifletir */
 @media (pointer: coarse) {
@@ -348,29 +349,73 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
   #loc-status { flex: 1 1 100%; font-size: .72rem; }
   #loc-status:empty { display: none; }
 
-  /* Kort efst, listi sem skúffa neðst */
-  .layout { flex-direction: column-reverse; position: relative; }
-  #list { width: 100%; border-right: 0; border-top: 0; flex: none; }
-  .layout[data-sheet="peek"] #list { height: 6.2rem; }
-  .layout[data-sheet="half"] #list { height: 38%; }
-  .layout[data-sheet="full"] #list { height: 78%; }
+  /* Kortið fyllir skjáinn; listinn er skúffa sem opnast með hnappinum „Leita að börum“ */
+  .layout { position: relative; flex-direction: column; overflow: hidden; }
   #map { min-height: 0; flex: 1; }
-  .sheet-handle {
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    height: 0;
+    background: #fff;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, .25);
+    transition: height .25s ease;
+    overflow: hidden;
+  }
+  .layout[data-sheet="half"] .sheet { height: 55%; }
+  .layout[data-sheet="full"] .sheet { height: 92%; }
+  .layout[data-sheet="closed"] .sheet { box-shadow: none; }
+  .sheet.dragging { transition: none; }
+  .sheet-head {
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
     flex: none;
-    width: 100%;
-    height: 1.6rem;
-    border: 0;
-    border-top: 1px solid #ccc;
-    border-radius: 12px 12px 0 0;
-    background: #fff;
-    box-shadow: 0 -2px 6px rgba(0, 0, 0, .15);
-    cursor: pointer;
-    z-index: 5;
+    height: 2.2rem;
+    touch-action: none;
+    cursor: grab;
   }
-  .sheet-handle span { width: 2.5rem; height: .3rem; border-radius: 1rem; background: #bbb; }
+  .grip { width: 2.8rem; height: .3rem; border-radius: 1rem; background: #c4c4c4; }
+  .sheet-close {
+    position: absolute;
+    right: .3rem;
+    top: .1rem;
+    width: 2.6rem;
+    height: 2rem;
+    border: 0;
+    background: none;
+    font-size: 1.7rem;
+    line-height: 1;
+    color: #666;
+  }
+  .sheet .toolbar { flex: none; background: #fff; border-top: 0; }
+  #list { width: 100%; flex: 1; min-height: 0; border-right: 0; overscroll-behavior: contain; }
+  .open-sheet {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    position: absolute;
+    left: 50%;
+    bottom: 2.2rem;
+    translate: -50% 0;
+    z-index: 15;
+    padding: .8rem 1.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  }
+  .layout:not([data-sheet="closed"]) .open-sheet, .layout.has-popup .open-sheet { display: none; }
   .bar-item { padding: .75rem .8rem; }
 
   /* Sprettglugginn verður spjald neðst á kortinu */

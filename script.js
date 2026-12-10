@@ -567,10 +567,13 @@ const pinOf = new Map(); // bar -> { button, item }
 function select(bar) {
   if (selected) pinOf.get(selected).button.classList.remove("selected");
   selected = bar;
+  layoutEl.classList.toggle("has-popup", !!bar);
   if (!bar) {
     popup.hidden = true;
     return;
   }
+  // Í síma: loka listanum svo kortið og spjaldið sjáist
+  if (isPhone()) setSheet("closed");
   const pin = pinOf.get(bar);
   pin.button.classList.add("selected");
   popupContent(bar);
@@ -693,8 +696,6 @@ function refresh() {
 
     row.append(left, right);
     row.addEventListener("click", () => {
-      // Í síma: fella listann niður svo kortið og spjaldið sjáist
-      if (isPhone()) setSheet("peek");
       const [x, y] = project([bar.lng, bar.lat]);
       view.cx = x;
       view.cy = y;
@@ -731,17 +732,62 @@ function isPhone() {
   return phoneQuery.matches;
 }
 const layoutEl = document.getElementById("layout");
-const SHEET_ORDER = ["half", "full", "peek"];
+const sheetEl = document.getElementById('sheet');
+const sheetHead = document.getElementById('sheet-head');
+const toolbarEl = document.querySelector('.toolbar');
 function setSheet(name) {
   layoutEl.dataset.sheet = name;
   requestAnimationFrame(() => {
     if (selected) placePopup();
   });
 }
-document.getElementById("sheet-handle").addEventListener("click", () => {
-  const next = SHEET_ORDER[(SHEET_ORDER.indexOf(layoutEl.dataset.sheet) + 1) % SHEET_ORDER.length];
-  setSheet(next);
+// Í síma fer leitarstikan inn í skúffuna (efst), á tölvu er hún fyrir ofan kortið.
+function placeToolbar() {
+  if (isPhone()) sheetEl.insertBefore(toolbarEl, listEl);
+  else layoutEl.before(toolbarEl);
+}
+placeToolbar();
+phoneQuery.addEventListener('change', placeToolbar);
+document.getElementById('open-sheet').addEventListener('click', () => setSheet('half'));
+document.getElementById('sheet-close').addEventListener('click', () => setSheet('closed'));
+
+// Skúffan er dregin með handfanginu og smellur á lokað, hálft eða fullt.
+let sheetDrag = null;
+sheetHead.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.sheet-close')) return;
+  try { sheetHead.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  sheetDrag = { y: e.clientY, h: sheetEl.offsetHeight, last: e.clientY, lastT: performance.now(), v: 0, moved: 0 };
+  sheetEl.classList.add('dragging');
 });
+sheetHead.addEventListener('pointermove', (e) => {
+  if (!sheetDrag) return;
+  const now = performance.now();
+  sheetDrag.v = (e.clientY - sheetDrag.last) / Math.max(now - sheetDrag.lastT, 1); // px/ms, + = niður
+  sheetDrag.last = e.clientY;
+  sheetDrag.lastT = now;
+  sheetDrag.moved = Math.max(sheetDrag.moved, Math.abs(e.clientY - sheetDrag.y));
+  const max = layoutEl.clientHeight * 0.92;
+  sheetEl.style.height = Math.min(max, Math.max(0, sheetDrag.h - (e.clientY - sheetDrag.y))) + 'px';
+});
+function endSheetDrag() {
+  if (!sheetDrag) return;
+  const d = sheetDrag;
+  sheetDrag = null;
+  const total = layoutEl.clientHeight;
+  const h = sheetEl.offsetHeight;
+  sheetEl.classList.remove('dragging');
+  sheetEl.style.height = '';
+  if (d.moved < 5) {
+    setSheet(layoutEl.dataset.sheet === 'half' ? 'full' : 'half');
+    return;
+  }
+  // Snöggt flikk ræður stefnunni, annars næsta staða
+  const target = d.v > 0.6 ? (h > total * 0.6 ? 'half' : 'closed') : d.v < -0.6 ? 'full'
+    : h < total * 0.25 ? 'closed' : h < total * 0.75 ? 'half' : 'full';
+  setSheet(target);
+}
+sheetHead.addEventListener('pointerup', endSheetDrag);
+sheetHead.addEventListener('pointercancel', endSheetDrag);
 // Tilkynningin er opin á tölvu en samanbrotin í síma.
 const noticeEl = document.getElementById("notice");
 noticeEl.open = !isPhone();
@@ -860,7 +906,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v4";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v5";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)

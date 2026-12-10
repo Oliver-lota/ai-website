@@ -47,10 +47,16 @@
     <span id="loc-status" role="status"></span>
   </div>
 
-  <div class="layout" id="layout" data-sheet="half">
-    <aside id="list" aria-label="Barir eftir verði"></aside>
-    <button id="sheet-handle" class="sheet-handle" type="button" aria-label="Stækka eða minnka lista"><span></span></button>
+  <div class="layout" id="layout" data-sheet="closed">
+    <div id="sheet" class="sheet">
+      <div id="sheet-head" class="sheet-head">
+        <span class="grip"></span>
+        <button id="sheet-close" class="sheet-close" type="button" aria-label="Loka lista">×</button>
+      </div>
+      <aside id="list" aria-label="Barir eftir verði"></aside>
+    </div>
     <div id="map" role="region" aria-label="Kort af miðbæ Reykjavíkur"></div>
+    <button id="open-sheet" class="open-sheet" type="button">🔍 Leita að börum</button>
   </div>
 
   <script src="mapdata.js"></script>
