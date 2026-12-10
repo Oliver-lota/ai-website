@@ -445,6 +445,105 @@ function markMoving() {
   clearTimeout(movingTimer);
   movingTimer = setTimeout(() => mapEl.classList.remove("moving"), 150);
 }
+// ---------- Þyrping merkja ----------
+// Merki sem eru of nálægt hvert öðru á skjánum sameinast í eitt merki með fjölda
+// (ódýrasti barinn ræður lit). Smellur þysjar inn. Þegar kortið er mikið þysjað (CLUSTER_OFF_S)
+// eru engar þyrpingar, en merki á sömu hnitum eru dreifð í lítinn hring svo hægt sé að velja þau.
+const CLUSTER_OFF_S = 3.2;
+const clusterEls = []; // endurnýtt merki fyrir þyrpingar
+function clusterEl(i) {
+  if (!clusterEls[i]) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "price-pin cluster-pin";
+    el.style.display = "none";
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const c = el._cluster;
+      if (!c) return;
+      const xs = c.members.map((b) => pinOf.get(b).item.x);
+      const ys = c.members.map((b) => pinOf.get(b).item.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const fit = Math.min((mapEl.clientWidth - 140) / Math.max(maxX - minX, 1), (mapEl.clientHeight - 200) / Math.max(maxY - minY, 1));
+      const target = clamp(Math.max(fit, view.s * 1.7), view.s * 1.7, MAX_S);
+      flyTo({ cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, s: target });
+    });
+    overlay.append(el);
+    clusterEls[i] = el;
+  }
+  return clusterEls[i];
+}
+function layoutPins(tx, ty) {
+  const order = typeof sorted !== "undefined" && sorted.length ? sorted : bars;
+  const R = 34 * (parseFloat(overlay.style.getPropertyValue("--pin")) || 1);
+  const pos = new Map();
+  const live = [];
+  order.forEach((bar) => {
+    const pin = pinOf.get(bar);
+    if (!pin) return;
+    pin.item.dx = 0;
+    pin.item.dy = 0;
+    pin.button.classList.remove("clustered");
+    if (pin.button.hidden) return;
+    pos.set(bar, [pin.item.x * view.s + tx, pin.item.y * view.s + ty]);
+    live.push(bar);
+  });
+  let used = 0;
+  if (view.s < CLUSTER_OFF_S) {
+    const taken = new Set();
+    live.forEach((bar) => {
+      if (taken.has(bar)) return;
+      taken.add(bar);
+      if (bar === selected) return;
+      const [ax, ay] = pos.get(bar);
+      const members = [bar];
+      live.forEach((other) => {
+        if (taken.has(other) || other === selected) return;
+        const [bx, by] = pos.get(other);
+        if (Math.hypot(ax - bx, ay - by) < R) {
+          taken.add(other);
+          members.push(other);
+        }
+      });
+      if (members.length < 2) return;
+      let cx = 0, cy = 0;
+      members.forEach((m) => {
+        cx += pos.get(m)[0];
+        cy += pos.get(m)[1];
+        pinOf.get(m).button.classList.add("clustered");
+      });
+      cx /= members.length;
+      cy /= members.length;
+      const el = clusterEl(used++);
+      el._cluster = { members };
+      const cheapest = members.find((m) => states.get(m).price != null) || bar;
+      el.style.setProperty("--cl", `var(--${colorOf(cheapest, states.get(cheapest))})`);
+      el.textContent = String(members.length);
+      el.title = `${members.length} staðir`;
+      el.style.display = "";
+      el.style.zIndex = "900";
+      el.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    });
+  } else {
+    // Mikil þysjun: dreifa merkjum sem liggja nánast á sama stað
+    const done = new Set();
+    live.forEach((bar) => {
+      if (done.has(bar)) return;
+      const [ax, ay] = pos.get(bar);
+      const group = live.filter((o) => !done.has(o) && Math.hypot(ax - pos.get(o)[0], ay - pos.get(o)[1]) < 10);
+      group.forEach((o) => done.add(o));
+      if (group.length < 2) return;
+      group.forEach((o, i) => {
+        const ang = (i / group.length) * Math.PI * 2 - Math.PI / 2;
+        const item = pinOf.get(o).item;
+        item.dx = Math.cos(ang) * 24;
+        item.dy = Math.sin(ang) * 24;
+      });
+    });
+  }
+  for (let i = used; i < clusterEls.length; i++) clusterEls[i].style.display = "none";
+}
+
 function renderNow() {
   const w = mapEl.clientWidth;
   const h = mapEl.clientHeight;
@@ -463,6 +562,7 @@ function renderNow() {
     lastPin = pin;
     overlay.style.setProperty("--pin", pin.toFixed(2));
   }
+  layoutPins(tx, ty);
   items.forEach((it) => {
     if (it.minS) {
       const show = view.s >= it.minS;
@@ -472,7 +572,7 @@ function renderNow() {
       }
       if (!show) return;
     }
-    it.el.style.transform = `translate(${(it.x * view.s + tx).toFixed(1)}px, ${(it.y * view.s + ty).toFixed(1)}px)${it.rot ? ` rotate(${it.rot.toFixed(1)}deg)` : ""}`;
+    it.el.style.transform = `translate(${(it.x * view.s + tx + (it.dx || 0)).toFixed(1)}px, ${(it.y * view.s + ty + (it.dy || 0)).toFixed(1)}px)${it.rot ? ` rotate(${it.rot.toFixed(1)}deg)` : ""}`;
   });
 }
 
@@ -1012,7 +1112,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v9";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v10";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
