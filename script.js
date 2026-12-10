@@ -674,12 +674,21 @@ function popupContent(bar) {
 
   const links = document.createElement("div");
   links.className = "map-links";
-  [["Google Maps", googleMapsUrl(bar)], ["Apple Maps", appleMapsUrl(bar)]].forEach(([label, url]) => {
+  // Fastur SVG-texti (ekkert úr gögnum): kortanál fyrir Google, ör fyrir Apple
+  const ICONS = {
+    google: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#ea4335" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>',
+    apple: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#1f6feb" d="M3 11.5 21 3l-8.5 18-2.2-7.3z"/></svg>',
+  };
+  [["google", "Google Maps", googleMapsUrl(bar)], ["apple", "Apple Maps", appleMapsUrl(bar)]].forEach(([key, label, url]) => {
     const a = document.createElement("a");
     a.href = url;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-    a.textContent = `🧭 ${label}`;
+    a.className = `map-btn ${key}`;
+    a.insertAdjacentHTML("afterbegin", ICONS[key]);
+    const text = document.createElement("span");
+    text.textContent = label;
+    a.append(text);
     links.append(a);
   });
   popup.append(links);
@@ -1112,7 +1121,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v10";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v11";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)

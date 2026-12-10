@@ -497,6 +497,29 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 .chip-old { background: #fde8e8; color: #9b1c1c; }
 .chip-soon { background: #fff3c4; color: #7a5200; }
 
+/* Google Maps / Apple Maps hnappar */
+.map-links { gap: .5rem; margin-top: .6rem; }
+.map-links a.map-btn {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 2.5rem;
+  padding: .4rem .6rem;
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  background: #f4f7fb;
+  color: var(--ink);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .12s, border-color .12s;
+}
+.map-links a.map-btn:hover { background: #e8f0fb; border-color: #b9cdea; }
+.map-links a.map-btn:active { background: #dbe8fa; }
+.map-btn svg { flex: none; }
+
 /* Þyrping merkja */
 .price-pin[hidden], .price-pin.clustered { display: none !important; }
 .cluster-pin { background: var(--ink); border-color: var(--cl, #fff); border-width: 3px; font-size: calc(1rem * var(--pin, 1)); }
