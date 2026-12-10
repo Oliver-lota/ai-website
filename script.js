@@ -597,6 +597,19 @@ function renderNow() {
   });
 }
 
+const ISSUES_URL = "https://github.com/Oliver-lota/ai-website/issues/new";
+function reportUrl(bar) {
+  const body = [
+    `Bar: ${bar.name} (${bar.address || "heimilisfang vantar"})`,
+    "",
+    "Hvað er rangt? (verð, happy hour, opnunartími, lokaður …)",
+    "",
+    "Rétt gildi og heimild (vefslóð, mynd eða „ég sá það á staðnum“, og dagsetning):",
+    "",
+  ].join("\n");
+  return `${ISSUES_URL}?title=${encodeURIComponent(`Leiðrétting: ${bar.name}`)}&body=${encodeURIComponent(body)}`;
+}
+
 function popupContent(bar) {
   const st = states.get(bar);
   popup.replaceChildren();
@@ -691,6 +704,14 @@ function popupContent(bar) {
     if (bar.hoursSource) add2(`Opnunartími: ${bar.hoursSource}${bar.hoursUpdated ? `, ${bar.hoursUpdated}` : ""}`, "upd");
     add2(bar.hoursNote, "upd");
   }
+  // Ábending: opnar nýtt GitHub issue með nafni barsins útfylltu (aðeins við smell, ekkert sent sjálfkrafa)
+  const report = document.createElement("a");
+  report.className = "report-link";
+  report.href = reportUrl(bar);
+  report.target = "_blank";
+  report.rel = "noopener noreferrer";
+  report.textContent = "✎ Rangt verð eða tími? Láttu vita";
+  more.append(report);
   popup.append(more);
   more.addEventListener("toggle", () => placePopup());
 
@@ -1221,7 +1242,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v15";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v16";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
