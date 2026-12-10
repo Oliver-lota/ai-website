@@ -923,7 +923,7 @@ function refresh() {
   const hh = String(Math.floor(now.min / 60)).padStart(2, "0");
   const mm = String(now.min % 60).padStart(2, "0");
   const nowWord = timeOverride ? "" : " núna";
-  const whenText = timeOverride ? `🕓 Sýni kl. ${hh}:${mm}${timeOverride.dow == null ? "" : ` á ${DAY_NAMES_IS[timeOverride.dow]}`} · ` : "";
+  const whenText = "";
   hhCountEl.textContent = n
     ? `${whenText}Kl. ${hh}:${mm}: ${n} ${n === 1 ? "bar er" : "barir eru"} á happy hour-verði${nowWord}.`
     : `${whenText}Kl. ${hh}:${mm}: enginn bar á happy hour-verði${nowWord}.`;
@@ -1049,6 +1049,12 @@ function applyWhen() {
   timeOverride = match ? { min: Number(match[1]) * 60 + Number(match[2]), dow: whenDay.value === "" ? null : Number(whenDay.value) } : null;
   const active = !!timeOverride;
   whenChip.setAttribute("aria-pressed", String(active));
+  const banner = document.getElementById("when-banner");
+  banner.hidden = !active;
+  layoutEl.classList.toggle("has-when", active);
+  if (active) {
+    document.getElementById("when-banner-text").textContent = `🕓 Sýni verð kl. ${whenTime.value}${timeOverride.dow == null ? " í dag" : ` á ${DAY_NAMES_IS[timeOverride.dow]}`} (ekki núna)`;
+  }
   whenChip.textContent = active ? `🕓 ${whenTime.value}${timeOverride.dow == null ? "" : " · " + DAY_NAMES_IS[timeOverride.dow].slice(0, 3)}` : "🕓 Klukkan";
   refresh();
 }
@@ -1063,6 +1069,11 @@ document.querySelectorAll(".when-quick [data-t]").forEach((btn) => {
     whenTime.value = btn.dataset.t;
     applyWhen();
   });
+});
+document.getElementById("when-banner-clear").addEventListener("click", () => {
+  whenTime.value = "";
+  whenDay.value = "";
+  applyWhen();
 });
 document.getElementById("when-now").addEventListener("click", () => {
   whenTime.value = "";
@@ -1210,7 +1221,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v13";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v14";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)

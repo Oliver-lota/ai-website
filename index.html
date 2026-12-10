@@ -55,7 +55,6 @@
       <button type="button" class="fchip" id="when-chip" aria-pressed="false" aria-expanded="false">🕓 Klukkan</button>
     </div>
     <div class="when" id="when" hidden>
-      <span class="when-title">Sýna verð og opið kl.</span>
       <input type="time" id="when-time" step="900" aria-label="Klukkan">
       <select id="when-day" aria-label="Dagur">
         <option value="">Í dag</option>
@@ -85,6 +84,10 @@
       <aside id="list" aria-label="Barir eftir verði"></aside>
     </div>
     <div id="map" role="region" aria-label="Kort af miðbæ Reykjavíkur"></div>
+    <div id="when-banner" class="when-banner" hidden>
+      <span id="when-banner-text"></span>
+      <button id="when-banner-clear" type="button" aria-label="Sýna stöðuna núna">Núna ✕</button>
+    </div>
     <button id="open-sheet" class="open-sheet" type="button">🔍 Leita að börum</button>
   </div>
 

@@ -521,7 +521,7 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 .map-btn svg { flex: none; }
 
 /* „Klukkan“ spjald, hálfur lítri, tómt ástand */
-.when { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .5rem; font-size: .8rem; }
+.when { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .5rem; font-size: .8rem; padding: .4rem .5rem; background: #fff8dc; border-radius: 12px; }
 .when[hidden] { display: none; }
 .when-title { font-weight: 600; }
 .when-quick { display: flex; gap: .3rem; flex-wrap: wrap; }
@@ -533,6 +533,38 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 .empty-msg { opacity: .75; padding: .5rem .3rem; }
 .empty-btn { margin: 0 .3rem .6rem; padding: .5rem .9rem; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .empty-sub { margin: .3rem .3rem .5rem; font-size: .8rem; font-weight: 600; opacity: .8; }
+
+/* Borði á kortinu þegar verið er að skoða annan tíma en núna */
+.when-banner {
+  position: absolute;
+  left: .5rem;
+  top: .5rem;
+  z-index: 12;
+  max-width: calc(100% - 4.5rem);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .3rem .3rem .3rem .75rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+.when-banner[hidden] { display: none; }
+.when-banner button {
+  flex: none;
+  padding: .3rem .7rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toolbar .fchip#when-chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--ink); font-weight: 700; }
 
 /* Þyrping merkja */
 .price-pin[hidden], .price-pin.clustered { display: none !important; }
