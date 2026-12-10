@@ -120,8 +120,7 @@ function colorOf(bar, st) {
   return "red";
 }
 
-const pinText = (st) =>
-  st.price != null ? fmt(st.price) : `${TYPICAL_REGULAR.min / 1000}–${TYPICAL_REGULAR.max / 1000}k`.replace(/\./g, ",");
+const pinText = (st) => (st.price != null ? fmt(st.price) : "?");
 
 const sizeText = (bar) => (bar.mlAssumed ? `${bar.ml} ml (stærð óstaðfest)` : `${bar.ml} ml`);
 
@@ -283,8 +282,7 @@ function popupContent(bar) {
   addr.textContent = bar.address;
   const price = document.createElement("div");
   price.className = "big";
-  price.textContent =
-    st.price != null ? `${fmt(st.price)} kr.` : `~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)} kr.`;
+  price.textContent = st.price != null ? `${fmt(st.price)} kr.` : "Verð óþekkt";
   popup.append(close, h, addr, price);
 
   const addLine = (text, cls) => {
@@ -301,7 +299,7 @@ function popupContent(bar) {
   } else if (st.kind === "regular") {
     addLine("Venjulegt verð", "upd");
   } else {
-    addLine("Venjulegt verð (áætlað – dæmigert verð í Reykjavík)", "upd");
+    addLine(`Venjulegt verð þessa bars er óþekkt. Dæmigert verð í Reykjavík: ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)} kr.`, "upd");
   }
   if (st.price != null) {
     addLine(`${[bar.beer, sizeText(bar)].filter(Boolean).join(" · ")} · ~${fmt(perLiter(bar, st))} kr./l`);
@@ -402,10 +400,10 @@ function refresh() {
       right.textContent = `${fmt(st.price)} kr.`;
       sub.textContent = "venjulegt verð";
     } else {
-      right.textContent = `~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`;
+      right.textContent = "Verð óþekkt";
       right.style.fontWeight = "500";
       right.style.fontSize = ".85rem";
-      sub.textContent = "venjulegt verð (áætlað)";
+      sub.textContent = `dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`;
     }
     right.append(sub);
 

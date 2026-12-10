@@ -1,0 +1,18 @@
+[
+  { "name": "American Bar",        "urls": ["https://americanbar.is/menu/drinks/"] },
+  { "name": "Lebowski Bar",        "urls": ["https://www.lebowskibar.is/", "https://lebowskibar.is/menu"] },
+  { "name": "Kaldi Bar",           "urls": ["http://www.kaldibar.com/"] },
+  { "name": "The English Pub",     "urls": ["https://www.enskibarinn.is/"] },
+  { "name": "Íslenski barinn",     "urls": ["https://islenskibarinn.is/"] },
+  { "name": "Dillon",              "urls": ["https://www.dillon.is/"] },
+  { "name": "Bakken Rvk",          "urls": ["https://bakkenrvk.is/"] },
+  { "name": "Kantrýbarinn",        "urls": ["https://kantrybar.is/"] },
+  { "name": "Veður",               "urls": ["https://vedurbarinn.is/"] },
+  { "name": "Stúdentakjallarinn",  "urls": ["https://www.studentakjallarinn.is/"] },
+  { "name": "Forréttabarinn",      "urls": ["https://www.forrettabarinn.is/"] },
+  { "name": "KíKí Queer Bar",      "urls": ["http://www.kiki.is/"] },
+  { "name": "Matbar",              "urls": ["https://Matbar.is"] },
+  { "name": "Prikið",              "urls": ["https://prikid.is/"] },
+  { "name": "Skúli Craft Bar",     "urls": ["https://www.skulicraftbar.is"] },
+  { "name": "Pablo Discobar",      "urls": ["https://www.burro.is/"] }
+]
