@@ -496,3 +496,25 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
 .chips .chip { font-size: .68rem; padding: .05rem .45rem; }
 .chip-old { background: #fde8e8; color: #9b1c1c; }
 .chip-soon { background: #fff3c4; color: #7a5200; }
+
+/* Síur (flipar) */
+.filters { flex: 1 1 100%; display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: .1rem; }
+.filters::-webkit-scrollbar { display: none; }
+.toolbar .fchip {
+  flex: none;
+  font-size: .8rem;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  white-space: nowrap;
+}
+.toolbar .fchip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip-ok { background: #dcfce7; color: #166534; }
+.chip-unc { background: #fef3c7; color: #92400e; }
+.popup:not([hidden]) { animation: popIn .18s ease-out; }
+@keyframes popIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 720px) {
+  .toolbar { flex-wrap: wrap; }
+  .toolbar input[type="search"] { flex: 1 1 8rem; }
+}

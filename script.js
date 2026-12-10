@@ -49,9 +49,10 @@ setInterval(tick, 1000);
 // yfirleitt óþekkt; þá er sýnt dæmigert verð í Reykjavík (TYPICAL_REGULAR),
 // merkt sem áætlað.
 
-// Mörk fyrir verð á lítra (kr.)
-const GREEN_BELOW = 3500;
-const RED_FROM = 4500;
+// Mörk fyrir litinn miðað við verðið sem er sýnt (verð á glasi, kr.):
+// grænt ≤ 1.300, gult 1.301–1.700, rautt ≥ 1.701.
+const GREEN_MAX = 1300;
+const YELLOW_MAX = 1700;
 
 // Dæmigert verð á bjór á krana utan happy hour (Guide to Iceland, 2026)
 const TYPICAL_REGULAR = { min: 1700, max: 1900 };
@@ -114,9 +115,8 @@ const perLiter = (bar, st) => (st.price != null ? (st.price / bar.ml) * 1000 : I
 
 function colorOf(bar, st) {
   if (st.kind === "typical") return "grey";
-  const l = perLiter(bar, st);
-  if (l < GREEN_BELOW) return "green";
-  if (l < RED_FROM) return "yellow";
+  if (st.price <= GREEN_MAX) return "green";
+  if (st.price <= YELLOW_MAX) return "yellow";
   return "red";
 }
 
@@ -139,8 +139,20 @@ const norm = (s) =>
 
 let query = "";
 let hideClosed = false; // fela bari sem vitað er að eru lokaðir núna
+const filters = { hh: false, open: false, cheap: false }; // síur (flipar)
+// Verð telst óstaðfest ef `note` segir það (ÓSTAÐFEST); null = ekkert verð.
+const priceVerified = (bar, st) => (st.price == null ? null : !/ÓSTAÐFEST/i.test(bar.note || ""));
 const matches = (bar) => {
   if (query && !norm(`${bar.name} ${bar.address}`).includes(query)) return false;
+  if (filters.hh || filters.open || filters.cheap) {
+    const st = states.get(bar);
+    if (filters.hh && !(st && st.kind === "happy")) return false;
+    if (filters.cheap && !(st && st.price != null && st.price <= GREEN_MAX)) return false;
+    if (filters.open) {
+      const os = openStatus(bar, icelandNow());
+      if (!(os && os.open)) return false;
+    }
+  }
   if (hideClosed) {
     const os = openStatus(bar, icelandNow());
     if (os && !os.open) return false;
@@ -499,6 +511,13 @@ function popupContent(bar) {
   const top = document.createElement("div");
   top.className = "pop-price";
   top.append(price, status);
+  const verP = priceVerified(bar, st);
+  if (verP !== null) {
+    const vc = document.createElement("span");
+    vc.className = `chip ${verP ? "chip-ok" : "chip-unc"}`;
+    vc.textContent = verP ? "✓ Staðfest verð" : "Óstaðfest verð";
+    top.append(vc);
+  }
   popup.append(top);
   if (st.price != null) {
     addLine([bar.beer, sizeText(bar)].filter(Boolean).join(" · "));
@@ -710,6 +729,8 @@ function refresh() {
     } else {
       chip(`Verð óþekkt · dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`);
     }
+    const ver = priceVerified(bar, st);
+    if (ver !== null) chip(ver ? "✓ Staðfest verð" : "Óstaðfest verð", ver ? "chip-ok" : "chip-unc");
     if (st.kind !== "happy") {
       const next = nextHappyToday(bar, now);
       if (next && next.price != null) chip(`Happy hour byrjar ${inText(toMin(next.from) - now.min)}`, "chip-soon");
@@ -719,17 +740,21 @@ function refresh() {
     row.append(pill, mid);
     row.addEventListener("click", () => {
       const [x, y] = project([bar.lng, bar.lat]);
+      const from = { cx: view.cx, cy: view.cy, s: view.s };
       view.cx = x;
       view.cy = y;
       view.s = Math.max(view.s, 1.2);
-      select(bar);
+      select(bar); // getur fært kortið aðeins (síma) og opnar spjaldið
+      const to = { cx: view.cx, cy: view.cy, s: view.s };
+      Object.assign(view, from);
+      flyTo(to);
     });
     return row;
   });
   if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "Enginn bar fannst.";
+    empty.textContent = filters.hh || filters.open || filters.cheap ? "Enginn bar fannst með þessum síum. Prófaðu að slökkva á einni." : "Enginn bar fannst.";
     rows.push(empty);
   }
   listEl.replaceChildren(...rows);
@@ -824,6 +849,14 @@ searchEl.addEventListener("input", () => {
   query = norm(searchEl.value.trim());
   refresh();
 });
+document.querySelectorAll("#filters .fchip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const f = btn.dataset.f;
+    filters[f] = !filters[f];
+    btn.setAttribute("aria-pressed", String(filters[f]));
+    refresh();
+  });
+});
 document.getElementById("hide-closed").addEventListener("change", (e) => {
   hideClosed = e.target.checked;
   refresh();
@@ -868,6 +901,12 @@ locateEl.addEventListener("click", () => {
 });
 
 refresh();
+// Ef einhver bar er á happy hour núna byrjar listinn á þeim (sían „Happy hour núna“ er sjálfvalin).
+if ([...states.values()].some((s) => s.kind === "happy")) {
+  filters.hh = true;
+  document.querySelector('#filters [data-f="hh"]').setAttribute("aria-pressed", "true");
+  refresh();
+}
 // Uppfæra á hverri mínútu (athugað á sekúndu fresti)
 let lastMinute = icelandNow().min;
 setInterval(() => {
@@ -899,6 +938,43 @@ const MIN_S = 0.2;
 const MAX_S = 8;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+// Mjúk hreyfing kortsins að völdum bar (lokast ef notandi snertir kortið)
+let flight = 0;
+function flyTo(to) {
+  const token = ++flight;
+  const from = { cx: view.cx, cy: view.cy, s: view.s };
+  const dist = Math.hypot((to.cx - from.cx) * from.s, (to.cy - from.cy) * from.s);
+  if (dist < 2 && Math.abs(to.s - from.s) < 0.01) {
+    Object.assign(view, to);
+    renderNow();
+    if (selected) placePopup();
+    return;
+  }
+  const dur = clamp(250 + dist * 0.3, 300, 650);
+  const t0 = performance.now();
+  popup.style.visibility = "hidden";
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const step = (now) => {
+    if (token !== flight) {
+      popup.style.visibility = "";
+      return;
+    }
+    const k = Math.min(1, (now - t0) / dur);
+    const e = ease(k);
+    view.cx = from.cx + (to.cx - from.cx) * e;
+    view.cy = from.cy + (to.cy - from.cy) * e;
+    view.s = from.s * Math.pow(to.s / from.s, e);
+    renderNow();
+    if (k < 1) {
+      requestAnimationFrame(step);
+    } else {
+      popup.style.visibility = "";
+      if (selected) placePopup();
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 function zoomAt(factor, px, py) {
   const w = mapEl.clientWidth;
   const h = mapEl.clientHeight;
@@ -928,7 +1004,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v7";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v8";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
@@ -954,6 +1030,7 @@ mapEl.addEventListener("click", (e) => {
 }, true);
 mapEl.addEventListener("pointerdown", (e) => {
   if (e.target.closest(".popup, .zoom-controls")) return;
+  flight++;
   const onPin = !!e.target.closest(".price-pin");
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 2) {

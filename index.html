@@ -18,10 +18,10 @@
       </div>
     </div>
     <div class="legend" aria-label="Skýring á litum">
-      <span class="lg">Litur = verð á lítra:</span>
-      <span class="dot green"></span>&lt; 3.500
-      <span class="dot yellow"></span>3.500–4.499
-      <span class="dot red"></span>≥ 4.500
+      <span class="lg">Litur = verð á glasi:</span>
+      <span class="dot green"></span>≤ 1.300
+      <span class="dot yellow"></span>1.301–1.700
+      <span class="dot red"></span>≥ 1.701
       <span class="dot grey"></span>verð óþekkt
     </div>
     <div class="clock" title="Klukkan á Íslandi">
@@ -45,6 +45,11 @@
     <label class="check" title="Bari með óþekktan opnunartíma er áfram sýndur"><input id="hide-closed" type="checkbox"> Fela lokaða<span class="lbl"> bari</span></label>
     <button id="locate" type="button" aria-label="Staðsetning mín" title="Staðsetningin er aðeins notuð í vafranum þínum og er hvergi vistuð eða send">📍<span class="lbl"> Staðsetning mín</span></button>
     <span id="loc-status" role="status"></span>
+    <div class="filters" id="filters" role="group" aria-label="Síur">
+      <button type="button" class="fchip" data-f="hh" aria-pressed="false">🍺 Happy hour núna</button>
+      <button type="button" class="fchip" data-f="open" aria-pressed="false">🕒 Opið núna</button>
+      <button type="button" class="fchip" data-f="cheap" aria-pressed="false">💚 ≤ 1.300 kr.</button>
+    </div>
   </div>
 
   <div class="layout" id="layout" data-sheet="closed">
