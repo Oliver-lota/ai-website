@@ -209,15 +209,15 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
   white-space: nowrap;
   cursor: pointer;
-  transition: scale .12s;
+  transition: filter .12s, box-shadow .12s;
 }
-.price-pin:hover { scale: 1.12; }
+.price-pin:hover { filter: brightness(1.1); box-shadow: 0 3px 12px rgba(0, 0, 0, .45); }
 .price-pin small { font-size: .55em; font-weight: 600; margin-left: 1px; align-self: flex-end; margin-bottom: .6em; opacity: .9; }
 .price-pin.grey { background: var(--grey); }
 .price-pin.happy { box-shadow: 0 0 0 3px rgba(255, 202, 40, .95), 0 2px 8px rgba(0, 0, 0, .3); }
 .dot.grey { background: var(--grey); }
 .popup .hh { font-weight: 600; }
-.price-pin.selected { z-index: 1000 !important; scale: 1.2; box-shadow: 0 0 0 3px var(--ink), 0 2px 8px rgba(0, 0, 0, .4); }
+.price-pin.selected { z-index: 1000 !important; box-shadow: 0 0 0 3px var(--ink), 0 2px 8px rgba(0, 0, 0, .4); }
 .price-pin.yellow { background: var(--yellow); }
 .price-pin.red { background: var(--red); }
 .price-pin.green { background: var(--green); }
