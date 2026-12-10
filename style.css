@@ -63,7 +63,7 @@ h1 { margin: 0; font-size: 1.25rem; }
   border-bottom: 1px solid #ddd;
   background: #fafafa;
 }
-.toolbar input, .toolbar select, .toolbar button {
+.toolbar input[type="search"], .toolbar select, .toolbar button {
   font: inherit;
   font-size: .85rem;
   padding: .35rem .55rem;
@@ -71,10 +71,19 @@ h1 { margin: 0; font-size: 1.25rem; }
   border-radius: 6px;
   background: #fff;
 }
-.toolbar input { flex: 1; min-width: 10rem; max-width: 20rem; }
+.toolbar input[type="search"] { flex: 1; min-width: 10rem; max-width: 20rem; }
 .toolbar button { cursor: pointer; }
 .toolbar button:hover { background: #fff8e0; }
 #loc-status { font-size: .78rem; opacity: .75; }
+.toolbar .check { font-size: .85rem; display: flex; align-items: center; gap: .3rem; cursor: pointer; }
+.toolbar .check input { padding: 0; }
+.open-state { font-weight: 600; opacity: 1 !important; }
+.open-state.is-open, .popup .open-now { color: var(--green); font-weight: 600; }
+.open-state.is-closed, .popup .closed-now { color: var(--red); font-weight: 600; }
+.price-pin.closed { opacity: .55; }
+.price-pin.closed.selected { opacity: 1; }
+.hours { font-size: .78rem; margin: .2rem 0; }
+.hours .today { font-weight: 700; }
 
 .layout { flex: 1; display: flex; min-height: 0; }
 

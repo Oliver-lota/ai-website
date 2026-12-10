@@ -138,7 +138,15 @@ const norm = (s) =>
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 let query = "";
-const matches = (bar) => !query || norm(`${bar.name} ${bar.address}`).includes(query);
+let hideClosed = false; // fela bari sem vitað er að eru lokaðir núna
+const matches = (bar) => {
+  if (query && !norm(`${bar.name} ${bar.address}`).includes(query)) return false;
+  if (hideClosed) {
+    const os = openStatus(bar, icelandNow());
+    if (os && !os.open) return false;
+  }
+  return true;
+};
 
 // Dagsetning í dag á Íslandi (YYYY-MM-DD)
 const todayIs = () => new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
@@ -163,6 +171,67 @@ function inText(mins) {
   const h = Math.floor(mins / 60);
   const r = mins % 60;
   return `eftir ${h} klst.${r ? ` ${r} mín.` : ""}`;
+}
+
+// ---------- Opnunartími ----------
+// bar.hours: { 0..6: [opnar, lokar] | null }, sjá bars.js. Óþekktur tími er
+// aldrei giskaður; þá er ekkert sagt um hvort opið sé.
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // mánudagur fyrst
+
+// Opið núna? Skilar null ef opnunartími er óþekktur, annars
+// { open: true, closesIn } eða { open: false, nextText }.
+function openStatus(bar, now) {
+  if (!bar.hours) return null;
+  const today = bar.hours[now.dow];
+  const yesterday = bar.hours[(now.dow + 6) % 7];
+
+  // Opið frá því í gær (lokar eftir miðnætti)?
+  if (yesterday && toMin(yesterday[1]) < toMin(yesterday[0]) && now.min < toMin(yesterday[1])) {
+    return { open: true, closesIn: toMin(yesterday[1]) - now.min, until: yesterday[1] };
+  }
+  if (today) {
+    const o = toMin(today[0]);
+    const c = toMin(today[1]);
+    const crosses = c <= o;
+    if (now.min >= o && (crosses || now.min < c)) {
+      return { open: true, closesIn: (crosses ? c + 1440 : c) - now.min, until: today[1] === "24:00" ? "00:00" : today[1] };
+    }
+    if (now.min < o) return { open: false, nextText: `opnar kl. ${today[0]}` };
+  }
+  for (let i = 1; i <= 7; i++) {
+    const d = (now.dow + i) % 7;
+    if (bar.hours[d]) {
+      const when = i === 1 ? "á morgun" : `á ${WEEKDAYS[d]}`;
+      return { open: false, nextText: `opnar ${when} kl. ${bar.hours[d][0]}` };
+    }
+  }
+  return { open: false, nextText: "" };
+}
+
+// Stutt texti fyrir lista
+function openShort(os) {
+  if (!os) return "";
+  if (os.open) {
+    return os.closesIn <= 60 ? `Opið · lokar eftir ${os.closesIn} mín.` : `Opið til ${os.until}`;
+  }
+  return os.nextText ? `Lokað · ${os.nextText}` : "Lokað";
+}
+
+// Vikuyfirlit; samliggjandi dagar með sama tíma eru sameinaðir (mán–fim 16:00–01:00)
+function hoursRows(bar) {
+  const label = (t) => (t ? `${t[0]}–${t[1]}` : "lokað");
+  const rows = [];
+  DAY_ORDER.forEach((d) => {
+    const l = label(bar.hours[d]);
+    const last = rows[rows.length - 1];
+    if (last && last.label === l) last.days.push(d);
+    else rows.push({ label: l, days: [d] });
+  });
+  return rows.map((r) => {
+    const a = SHORT_DAYS[r.days[0]];
+    const b = SHORT_DAYS[r.days[r.days.length - 1]];
+    return { days: r.days, text: `${r.days.length > 1 ? `${a}–${b}` : a} ${r.label}` };
+  });
 }
 
 // Staðsetning notanda (aðeins í vafranum, hvergi send)
@@ -384,6 +453,24 @@ function popupContent(bar) {
   }
   if (userPos) addLine(`Fjarlægð frá þér: ${distText(bar)} (í beinni línu)`, "upd");
 
+  const os = openStatus(bar, now);
+  if (os) {
+    addLine(openShort(os), os.open ? "open-now" : "closed-now");
+    const table = document.createElement("div");
+    table.className = "hours";
+    hoursRows(bar).forEach((r) => {
+      const d = document.createElement("div");
+      if (r.days.includes(now.dow)) d.className = "today";
+      d.textContent = r.text;
+      table.append(d);
+    });
+    popup.append(table);
+    if (bar.hoursSource) addLine(`Opnunartími: ${bar.hoursSource}${bar.hoursUpdated ? `, ${bar.hoursUpdated}` : ""}`, "upd");
+    addLine(bar.hoursNote, "upd");
+  } else {
+    addLine("Opnunartími ekki skráður", "upd");
+  }
+
   const links = document.createElement("div");
   links.className = "map-links";
   [["Google Maps", googleMapsUrl(bar)], ["Apple Maps", appleMapsUrl(bar)]].forEach(([label, url]) => {
@@ -470,7 +557,8 @@ function refresh() {
     const st = states.get(bar);
     const { button } = pinOf.get(bar);
     button.hidden = !matches(bar);
-    button.className = `price-pin ${colorOf(bar, st)}${st.kind === "happy" ? " happy" : ""}${bar === selected ? " selected" : ""}`;
+    const os = openStatus(bar, now);
+    button.className = `price-pin ${colorOf(bar, st)}${st.kind === "happy" ? " happy" : ""}${bar === selected ? " selected" : ""}${os && !os.open ? " closed" : ""}`;
     button.textContent = pinText(st);
     button.style.zIndex = String(bars.length - rank);
   });
@@ -489,6 +577,13 @@ function refresh() {
     meta.className = "meta";
     meta.textContent = userPos ? `${bar.address} · ${distText(bar)}` : bar.address;
     left.append(name, document.createElement("br"), meta);
+    const os = openStatus(bar, now);
+    if (os) {
+      const o = document.createElement("span");
+      o.className = `meta open-state ${os.open ? "is-open" : "is-closed"}`;
+      o.textContent = openShort(os);
+      left.append(document.createElement("br"), o);
+    }
 
     const right = document.createElement("span");
     right.className = "price";
@@ -560,6 +655,10 @@ const locStatusEl = document.getElementById("loc-status");
 
 searchEl.addEventListener("input", () => {
   query = norm(searchEl.value.trim());
+  refresh();
+});
+document.getElementById("hide-closed").addEventListener("change", (e) => {
+  hideClosed = e.target.checked;
   refresh();
 });
 sortEl.addEventListener("change", () => {
