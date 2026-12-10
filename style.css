@@ -387,3 +387,9 @@ h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
   .zoom-controls { top: .5rem; right: .5rem; }
   .attribution { font-size: .6rem; }
 }
+
+/* Léttari teikning á meðan kortið hreyfist */
+#map.moving .road.minor, #map.moving .road.minor-case,
+#map.moving .road.walk, #map.moving .road.walk-case { display: none; }
+#map.moving .street-label, #map.moving .landmark, #map.moving .water-label { text-shadow: none; }
+#map.moving .price-pin { box-shadow: none; }

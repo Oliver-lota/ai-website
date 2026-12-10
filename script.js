@@ -417,6 +417,7 @@ let renderQueued = false;
 function render() {
   if (renderQueued) return;
   renderQueued = true;
+  markMoving();
   requestAnimationFrame(() => {
     renderQueued = false;
     renderNow();
@@ -424,6 +425,14 @@ function render() {
 }
 let lastZ = 0;
 let lastPin = 0;
+// Á meðan kortið er á hreyfingu eru smáar götur og textaskuggar faldir (class "moving")
+// svo síminn þurfi að teikna miklu minna á hverjum ramma. Þær birtast aftur 150 ms eftir hreyfingu.
+let movingTimer = 0;
+function markMoving() {
+  mapEl.classList.add("moving");
+  clearTimeout(movingTimer);
+  movingTimer = setTimeout(() => mapEl.classList.remove("moving"), 150);
+}
 function renderNow() {
   const w = mapEl.clientWidth;
   const h = mapEl.clientHeight;
@@ -851,7 +860,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v3";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
@@ -866,15 +875,30 @@ const pinchMid = () => {
   const [a, b] = [...pointers.values()];
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 };
+// Ef annar fingurinn er á merki en hinn á kortinu á samt að þysja: allir fingur á kortinu
+// eru skráðir (líka á merkjum) og smellur á merkið er felldur niður eftir þysjun.
+let suppressClick = false;
+mapEl.addEventListener("click", (e) => {
+  if (suppressClick) {
+    e.stopPropagation();
+    e.preventDefault();
+  }
+}, true);
 mapEl.addEventListener("pointerdown", (e) => {
-  if (e.target.closest(".price-pin, .popup, .zoom-controls")) return;
+  if (e.target.closest(".popup, .zoom-controls")) return;
+  const onPin = !!e.target.closest(".price-pin");
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  mapEl.setPointerCapture(e.pointerId);
   if (pointers.size === 2) {
     drag = null;
+    suppressClick = true;
     pinch = { dist: Math.max(pinchDist(), 1), mid: pinchMid() };
+    for (const id of pointers.keys()) {
+      try { mapEl.setPointerCapture(id); } catch (err) { /* ignore */ }
+    }
     return;
   }
+  if (onPin) return;
+  mapEl.setPointerCapture(e.pointerId);
   drag = { x: e.clientX, y: e.clientY, moved: 0 };
 });
 mapEl.addEventListener("pointermove", (e) => {
@@ -903,6 +927,7 @@ mapEl.addEventListener("pointermove", (e) => {
 });
 mapEl.addEventListener("pointerup", (e) => {
   pointers.delete(e.pointerId);
+  if (pointers.size === 0) setTimeout(() => { suppressClick = false; }, 60);
   if (pinch) {
     if (pointers.size < 2) pinch = null;
     drag = null;
@@ -913,6 +938,7 @@ mapEl.addEventListener("pointerup", (e) => {
 });
 mapEl.addEventListener("pointercancel", (e) => {
   pointers.delete(e.pointerId);
+  if (pointers.size === 0) setTimeout(() => { suppressClick = false; }, 60);
   if (pointers.size < 2) pinch = null;
   drag = null;
 });
