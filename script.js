@@ -665,54 +665,58 @@ function refresh() {
     row.type = "button";
     row.className = "bar-item";
 
-    const left = document.createElement("span");
+    const os = openStatus(bar, now);
+    const colour = colorOf(bar, st);
+
+    // Verðmerki til vinstri (eins og á kortinu)
+    const pill = document.createElement("span");
+    pill.className = `row-pin ${colour}${os && !os.open ? " closed" : ""}`;
+    pill.textContent = pinText(st);
+    if (st.price != null) {
+      const kr = document.createElement("small");
+      kr.textContent = "kr";
+      pill.append(kr);
+    }
+
+    // Texti: nafn, heimilisfang, opið/lokað og litlir flipar
+    const mid = document.createElement("span");
+    mid.className = "row-main";
     const name = document.createElement("span");
     name.className = "name";
     name.textContent = bar.name;
     const meta = document.createElement("span");
     meta.className = "meta";
     meta.textContent = userPos ? `${bar.address} · ${distText(bar)}` : bar.address;
-    left.append(name, document.createElement("br"), meta);
-    const os = openStatus(bar, now);
+    mid.append(name, meta);
     if (os) {
       const o = document.createElement("span");
-      o.className = `meta open-state ${os.open ? "is-open" : "is-closed"}`;
+      o.className = `open-state ${os.open ? "is-open" : "is-closed"}`;
       o.textContent = openShort(os);
-      left.append(document.createElement("br"), o);
+      mid.append(o);
     }
-
-    const right = document.createElement("span");
-    right.className = "price";
-    right.style.color = `var(--${colorOf(bar, st)})`;
-    const sub = document.createElement("span");
-    sub.className = "per-l";
+    const chips = document.createElement("span");
+    chips.className = "chips";
+    const chip = (text, cls) => {
+      const c = document.createElement("span");
+      c.className = `chip${cls ? " " + cls : ""}`;
+      c.textContent = text;
+      chips.append(c);
+    };
     if (st.kind === "happy") {
-      right.textContent = `${fmt(st.price)} kr.`;
-      sub.textContent = `happy hour til ${st.until}`;
-      sub.style.color = "var(--green)";
-      sub.style.fontWeight = "600";
+      chip(`Happy hour til ${st.until}`, "chip-hh");
     } else if (st.kind === "regular") {
-      right.textContent = `${fmt(st.price)} kr.`;
       const age = priceAge(bar);
-      sub.textContent = age ? `venjulegt verð · ${age.text}${age.old ? " (gamalt)" : ""}` : "venjulegt verð";
+      chip(age ? `Venjulegt verð · ${age.text}${age.old ? " (gamalt)" : ""}` : "Venjulegt verð", age && age.old ? "chip-old" : "");
     } else {
-      right.textContent = "Verð óþekkt";
-      right.style.fontWeight = "500";
-      right.style.fontSize = ".85rem";
-      sub.textContent = `dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`;
+      chip(`Verð óþekkt · dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`);
     }
-    right.append(sub);
     if (st.kind !== "happy") {
       const next = nextHappyToday(bar, now);
-      if (next && next.price != null) {
-        const soon = document.createElement("span");
-        soon.className = "per-l hh-soon";
-        soon.textContent = `happy hour byrjar ${inText(toMin(next.from) - now.min)}`;
-        right.append(soon);
-      }
+      if (next && next.price != null) chip(`Happy hour byrjar ${inText(toMin(next.from) - now.min)}`, "chip-soon");
     }
+    mid.append(chips);
 
-    row.append(left, right);
+    row.append(pill, mid);
     row.addEventListener("click", () => {
       const [x, y] = project([bar.lng, bar.lat]);
       view.cx = x;
@@ -924,7 +928,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v6";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v7";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
