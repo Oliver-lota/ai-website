@@ -411,13 +411,37 @@ const popupItem = { el: popup, x: 0, y: 0 };
 items.push(popupItem);
 overlay.append(popup);
 
+// render() er sameinað við næsta teikniramma (requestAnimationFrame) svo mörg
+// atburðakall á sama ramma (draga, þysja) teikni aðeins einu sinni. Það dregur úr flökti.
+let renderQueued = false;
 function render() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    renderNow();
+  });
+}
+let lastZ = 0;
+let lastPin = 0;
+function renderNow() {
   const w = mapEl.clientWidth;
   const h = mapEl.clientHeight;
   const tx = w / 2 - view.cx * view.s;
   const ty = h / 2 - view.cy * view.s;
   world.setAttribute("transform", `translate(${tx} ${ty}) scale(${view.s})`);
-  svg.style.setProperty("--z", clamp(Math.sqrt(view.s / 0.6), 0.8, 3.5).toFixed(2));
+  // Strikabreidd og stærð merkja breytast aðeins þegar þysjun hefur breyst að ráði
+  // (annars endurreiknast stíll allra lína og merkja á hverjum ramma).
+  const z = clamp(Math.sqrt(view.s / 0.6), 0.8, 3.5);
+  if (Math.abs(z - lastZ) >= 0.05) {
+    lastZ = z;
+    svg.style.setProperty("--z", z.toFixed(2));
+  }
+  const pin = clamp(0.62 + 0.38 * ((view.s - 0.3) / 0.7), 0.62, 1);
+  if (Math.abs(pin - lastPin) >= 0.04) {
+    lastPin = pin;
+    overlay.style.setProperty("--pin", pin.toFixed(2));
+  }
   items.forEach((it) => {
     if (it.minS) {
       const show = view.s >= it.minS;
@@ -791,7 +815,7 @@ function fitToBars() {
   const sx = (w - 120) / Math.max(maxX - minX, 1);
   const sy = (h - 120) / Math.max(maxY - minY, 1);
   view.s = clamp(Math.min(sx, sy), MIN_S, MAX_S);
-  render();
+  renderNow();
 }
 
 const MIN_S = 0.2;
@@ -838,13 +862,17 @@ const pinchDist = () => {
   const [a, b] = [...pointers.values()];
   return Math.hypot(a.x - b.x, a.y - b.y);
 };
+const pinchMid = () => {
+  const [a, b] = [...pointers.values()];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+};
 mapEl.addEventListener("pointerdown", (e) => {
   if (e.target.closest(".price-pin, .popup, .zoom-controls")) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   mapEl.setPointerCapture(e.pointerId);
   if (pointers.size === 2) {
     drag = null;
-    pinch = { dist: Math.max(pinchDist(), 1) };
+    pinch = { dist: Math.max(pinchDist(), 1), mid: pinchMid() };
     return;
   }
   drag = { x: e.clientX, y: e.clientY, moved: 0 };
@@ -853,10 +881,14 @@ mapEl.addEventListener("pointermove", (e) => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pointers.size === 2) {
     const d = Math.max(pinchDist(), 1);
-    const [a, b] = [...pointers.values()];
+    const mid = pinchMid();
     const r = mapEl.getBoundingClientRect();
-    zoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+    // Fingurnir færa líka kortið (pan) á meðan þeir þysja
+    view.cx -= (mid.x - pinch.mid.x) / view.s;
+    view.cy -= (mid.y - pinch.mid.y) / view.s;
+    zoomAt(d / pinch.dist, mid.x - r.left, mid.y - r.top);
     pinch.dist = d;
+    pinch.mid = mid;
     return;
   }
   if (!drag) return;
