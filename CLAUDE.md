@@ -71,6 +71,7 @@ Engir fastir agentar. Rannsóknir eru keyrðar sem tímabundnir `general-purpose
 - Opið/lokað og vikuyfirlit (15 barir með tíma), „Fela lokaða bari“.
 - Símaútlit (kort efst, listaskúffa, kortaspjald, tveggja fingra þysjun); prófað í 375×812 vafraglugga, ekki á raunverulegum síma.
 - Venjuleg verð til fyrir 8 bari (American Bar, English Pub, Íslenski barinn, Forréttabarinn, Kaffibarinn, Slippbarinn, Den Danske Kro, Lemmy); Slippbarinn (990 kr.) og Lemmy/Den Danske Kro (magn óljóst) eru óstaðfest.
+- Staðfest úr eigin vefsíðu 10. des.: Dillon (JS-matseðill á dillon.is/drinks) og Lebowski (flipinn „Drykkir“ á lebowskibar.is/menu). Prikið, Skúli (Untappd, án verðs) og Bakken sýna engin bjórverð; Mikkeller-síðan er með 18+ aldurshlið (ekki opnuð). 9 barir fengu **óstaðfest** verð úr odyrastibjorinn.is (3. aðili, getur verið umreiknað úr 0,4 l); winniey.com hefur matseðil aðeins fyrir Kaffibarinn.
 
 **Næsta skref:** fylla inn venjuleg verð fyrir bari sem vantar (~40). Tillaga: (1) lesa Sæta Svínið-PDF (`saetasvinid.is/wp-content/uploads/SAE-Drykkjasedill-vefur-161126.pdf`) og matseðilsmynd Stúdentakjallarans með Python/vafra; (2) prófa JS-síður (Dillon, Prikið, Skúli, Bakken, Lebowski, Mikkeller) með innbyggða vafranum; (3) búa til rúntlista fyrir Oliver með börum í göngufæri svo hann taki myndir af krana-verðlistum og Claude lesi verðin; (4) Miami var aldrei leitaður almennilega.
 
