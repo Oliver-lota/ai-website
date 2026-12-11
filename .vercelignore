@@ -1,0 +1,6 @@
+# Aðeins vefsíðan sjálf fer á Vercel; vinnuskjöl og verkfæri eru ekki birt.
+CLAUDE.md
+tools/
+.claude/
+__pycache__/
+*.py

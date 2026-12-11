@@ -2,93 +2,148 @@
 <html lang="is">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ódýr bjór í Reykjavík – bjór á krana</title>
-  <meta name="claude:search" content="Kort og listi yfir staði í miðbæ Reykjavíkur með verð á bjór á krana, happy hour og opnunartíma. Litað eftir verði á lítra, með leit og röðun eftir verði eða fjarlægð. Svipar til billigöl.se.">
-
+  <meta name="claude:search" content="Kort og listi yfir staði í miðbæ Reykjavíkur með verð á bjór á krana, happy hour og opnunartíma. Hreint kortaviðmót með verðmerkjum í lit eftir verði, hliðarlista með leit og síum, og spjaldi fyrir hvern stað. Svipar til billigöl.se.">
+  <meta name="theme-color" content="#ffffff" id="theme-color">
   <link rel="stylesheet" href="style.css">
+  <script src="mode.js"></script>
 </head>
 <body>
-  <header>
+  <header class="appbar">
     <div class="brand">
-      <span class="logo">🍺</span>
-      <div>
-        <h1>Ódýr bjór í Reykjavík</h1>
-        <div class="sub">Bjór á krana í miðbænum</div>
+      <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#F5B301"/>
+        <path d="M10.2 11.5h9.6l-1.1 12.1a1.8 1.8 0 0 1-1.8 1.6h-3.8a1.8 1.8 0 0 1-1.8-1.6z" fill="#16181D"/>
+        <path d="M9.6 10.6a2.6 2.6 0 0 1 3-2.7 3 3 0 0 1 4.9-.3 2.6 2.6 0 0 1 3 2.9z" fill="#16181D"/>
+        <path d="M20.4 13.6h1.4a1.8 1.8 0 0 1 1.8 1.8v2.4a1.8 1.8 0 0 1-1.8 1.8h-2" fill="none" stroke="#16181D" stroke-width="1.8"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Ódýr bjór</h1>
+        <span class="sub">Bjór á krana í Reykjavík</span>
       </div>
     </div>
-    <div class="legend" aria-label="Skýring á litum">
-      <span class="lg">Litur = verð á glasi:</span>
-      <span class="dot green"></span>≤ 1.300
-      <span class="dot yellow"></span>1.301–1.700
-      <span class="dot red"></span>≥ 1.701
-      <span class="dot grey"></span>verð óþekkt
-    </div>
-    <div class="clock" title="Klukkan á Íslandi">
-      <div id="time">--:--:--</div>
-      <div id="date"></div>
+    <div class="appbar-right">
+      <div class="clock" title="Klukkan á Íslandi">
+        <span id="time">--:--</span>
+        <span id="date"></span>
+      </div>
+      <button id="theme-toggle" class="icon-btn theme-toggle" type="button" aria-pressed="false" aria-label="Dökkt útlit" title="Skipta á milli ljóss og dökks útlits">
+        <svg class="moon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+      <details class="about" id="notice">
+        <summary aria-label="Um verðin og gögnin">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5M12 7.6v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="about-label">Um verðin</span>
+        </summary>
+        <div class="about-panel">
+          <h2>Um verðin</h2>
+          <p>Sýnir venjulegt verð, en <strong>happy hour-verð</strong> á meðan happy hour stendur yfir (íslenskur tími).</p>
+          <p>Grá merki (?) þýða að venjulegt verð barsins er óþekkt. Happy hour-gögn: Guide to Iceland (4. des. 2026) og Grapevine (10. sept. 2026). Stærð glass er óstaðfest.</p>
+          <p class="about-fine">Síðan er ætluð 18 ára og eldri.</p>
+        </div>
+      </details>
     </div>
   </header>
-
-  <details class="notice" id="notice">
-    <summary><span id="hh-count"></span> <span class="more">Nánar</span><span class="less">Loka ✕</span></summary>
-    Sýnir venjulegt verð, en <strong>happy hour-verð</strong> á meðan happy hour stendur yfir (íslenskur tími).
-    Grá merki (?) þýða að venjulegt verð barsins er óþekkt. Happy hour-gögn: Guide to Iceland (4. des. 2026) og Grapevine (10. sept. 2026). Stærð glass er óstaðfest. Síðan er ætluð 18 ára og eldri.
-  </details>
-
-  <div class="toolbar">
-    <div class="search-wrap" id="search-wrap">
-      <input id="search" type="search" placeholder="Leita að bar…" aria-label="Leita að bar" autocomplete="off">
-      <button id="search-clear" class="search-clear" type="button" aria-label="Hreinsa leit">×</button>
-    </div>
-    <select id="sort" aria-label="Raða eftir">
-      <option value="price">Raða eftir verði</option>
-      <option value="dist" disabled>Raða eftir fjarlægð</option>
-    </select>
-    <label class="check" title="Bari með óþekktan opnunartíma er áfram sýndur"><input id="hide-closed" type="checkbox"> Fela lokaða<span class="lbl"> bari</span></label>
-    <button id="locate" type="button" aria-label="Staðsetning mín" title="Staðsetningin er aðeins notuð í vafranum þínum og er hvergi vistuð eða send">📍<span class="lbl"> Staðsetning mín</span></button>
-    <span id="loc-status" role="status"></span>
-    <div class="filters" id="filters" role="group" aria-label="Síur">
-      <button type="button" class="fchip" data-f="hh" aria-pressed="false">🍺 Happy hour núna</button>
-      <button type="button" class="fchip" data-f="open" aria-pressed="false">🕒 Opið núna</button>
-      <button type="button" class="fchip" data-f="cheap" aria-pressed="false">💚 ≤ 1.300 kr.</button>
-      <button type="button" class="fchip" id="when-chip" aria-pressed="false" aria-expanded="false">🕓 Klukkan</button>
-    </div>
-    <div class="when" id="when" hidden>
-      <input type="time" id="when-time" step="900" aria-label="Klukkan">
-      <select id="when-day" aria-label="Dagur">
-        <option value="">Í dag</option>
-        <option value="1">Á mánudag</option>
-        <option value="2">Á þriðjudag</option>
-        <option value="3">Á miðvikudag</option>
-        <option value="4">Á fimmtudag</option>
-        <option value="5">Á föstudag</option>
-        <option value="6">Á laugardag</option>
-        <option value="0">Á sunnudag</option>
-      </select>
-      <span class="when-quick">
-        <button type="button" data-t="18:00">18:00</button>
-        <button type="button" data-t="20:00">20:00</button>
-        <button type="button" data-t="22:00">22:00</button>
-        <button type="button" id="when-now">Núna</button>
-      </span>
-    </div>
-  </div>
 
   <div class="layout" id="layout" data-sheet="closed">
     <div id="sheet" class="sheet">
       <div id="sheet-head" class="sheet-head">
         <span class="grip"></span>
-        <button id="sheet-close" class="sheet-close" type="button" aria-label="Loka lista">×</button>
+        <button id="sheet-close" class="sheet-close icon-btn" type="button" aria-label="Loka lista">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-row">
+          <div class="search-wrap" id="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="search" type="search" placeholder="Leita að bar eða götu" aria-label="Leita að bar" autocomplete="off">
+            <button id="search-clear" class="search-clear" type="button" aria-label="Hreinsa leit">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <button id="locate" class="icon-btn locate" type="button" aria-label="Staðsetning mín" title="Staðsetningin er aðeins notuð í vafranum þínum og er hvergi vistuð eða send">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="filters" id="filters" role="group" aria-label="Síur">
+          <button type="button" class="fchip" data-f="hh" aria-pressed="false"><span class="fdot hh"></span>Happy hour núna</button>
+          <button type="button" class="fchip" data-f="open" aria-pressed="false"><span class="fdot open"></span>Opið núna</button>
+          <button type="button" class="fchip" data-f="cheap" aria-pressed="false"><span class="fdot cheap"></span>≤ 1.300 kr.</button>
+          <label class="fchip fchip-check" title="Bar með óþekktan opnunartíma er áfram sýndur"><input id="hide-closed" type="checkbox">Fela lokaða</label>
+          <button type="button" class="fchip" id="when-chip" aria-pressed="false" aria-expanded="false" aria-controls="when">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="when-chip-label">Annar tími</span>
+          </button>
+        </div>
+
+        <div class="when" id="when" hidden>
+          <div class="when-fields">
+            <label class="field">
+              <span>Klukkan</span>
+              <input type="time" id="when-time" step="900" aria-label="Klukkan">
+            </label>
+            <label class="field">
+              <span>Dagur</span>
+              <select id="when-day" aria-label="Dagur">
+                <option value="">Í dag</option>
+                <option value="1">Á mánudag</option>
+                <option value="2">Á þriðjudag</option>
+                <option value="3">Á miðvikudag</option>
+                <option value="4">Á fimmtudag</option>
+                <option value="5">Á föstudag</option>
+                <option value="6">Á laugardag</option>
+                <option value="0">Á sunnudag</option>
+              </select>
+            </label>
+          </div>
+          <div class="when-quick">
+            <button type="button" data-t="18:00">18:00</button>
+            <button type="button" data-t="20:00">20:00</button>
+            <button type="button" data-t="22:00">22:00</button>
+            <button type="button" id="when-now">Núna</button>
+          </div>
+        </div>
+
+        <div class="sort-row">
+          <select id="sort" aria-label="Raða eftir">
+            <option value="price">Raða eftir verði</option>
+            <option value="dist" disabled>Raða eftir fjarlægð</option>
+          </select>
+          <span id="loc-status" role="status"></span>
+        </div>
+      </div>
+
+      <div class="list-head">
+        <span id="hh-count" aria-live="polite"></span>
       </div>
       <aside id="list" aria-label="Barir eftir verði"></aside>
     </div>
-    <div id="map" role="region" aria-label="Kort af miðbæ Reykjavíkur"></div>
-    <div id="when-banner" class="when-banner" hidden>
-      <span id="when-banner-text"></span>
-      <button id="when-banner-clear" type="button" aria-label="Sýna stöðuna núna">Núna ✕</button>
+
+    <div id="map" role="region" aria-label="Kort af miðbæ Reykjavíkur">
+      <div id="when-banner" class="when-banner map-ui" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="when-banner-text"></span>
+        <button id="when-banner-clear" type="button" aria-label="Sýna stöðuna núna">Sýna núna</button>
+      </div>
+      <div class="legend map-ui" aria-label="Skýring á litum">
+        <span class="lg-title">Verð á glasi</span>
+        <span class="lg"><i class="dot green"></i>≤ 1.300</span>
+        <span class="lg"><i class="dot yellow"></i>1.301–1.700</span>
+        <span class="lg"><i class="dot red"></i>≥ 1.701</span>
+        <span class="lg"><i class="dot grey"></i>óþekkt</span>
+        <span class="lg"><i class="dot ring"></i>happy hour</span>
+      </div>
     </div>
-    <button id="open-sheet" class="open-sheet" type="button">🔍 Leita að börum</button>
+
+    <button id="open-sheet" class="open-sheet" type="button">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Leita að börum
+    </button>
   </div>
 
   <script src="mapdata.js"></script>

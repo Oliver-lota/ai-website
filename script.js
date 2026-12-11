@@ -5,7 +5,6 @@ const timeFormat = new Intl.DateTimeFormat("is-IS", {
   timeZone: TIMEZONE,
   hour: "2-digit",
   minute: "2-digit",
-  second: "2-digit",
   hour12: false,
 });
 
@@ -193,9 +192,20 @@ function verifiedChip(bar, st) {
   const date = bar.updated ? fmtDateIs(bar.updated) : null;
   const age = priceAge(bar);
   if (ver) {
-    return { text: date ? `✓ Staðfest verð síðan ${date}${age && age.old ? " (gamalt)" : ""}` : "✓ Staðfest verð", cls: age && age.old ? "chip-old" : "chip-ok" };
+    const old = !!(age && age.old);
+    return {
+      text: date ? `✓ Staðfest verð síðan ${date}${old ? " (gamalt)" : ""}` : "✓ Staðfest verð",
+      short: date ? `${old ? "Gamalt verð" : "✓ Staðfest"} ${date}` : "✓ Staðfest",
+      cls: old ? "v-old" : "v-ok",
+      tag: old ? "tag-old" : "tag-ok",
+    };
   }
-  return { text: date ? `Óstaðfest verð (skráð ${date})` : "Óstaðfest verð", cls: "chip-unc" };
+  return {
+    text: date ? `Óstaðfest verð (skráð ${date})` : "Óstaðfest verð",
+    short: date ? `Óstaðfest · skráð ${date}` : "Óstaðfest verð",
+    cls: "v-unc",
+    tag: "tag-unc",
+  };
 }
 
 // „eftir 25 mín.“ / „eftir 2 klst. 10 mín.“
@@ -433,7 +443,7 @@ MAPLABELS.streets.forEach(([name, lng, lat, dx, dy, imp]) => {
   addLabel(name, "street-label", lng, lat, STREET_MIN_S[imp], ang);
 });
 MAPLABELS.landmarks.forEach(([name, lng, lat, imp]) => addLabel(name, "landmark", lng, lat, LANDMARK_MIN_S[imp]));
-MAPLABELS.hotels.forEach(([name, lng, lat]) => addLabel("🏨 " + name, "hotel-label", lng, lat, 0.36));
+MAPLABELS.hotels.forEach(([name, lng, lat]) => addLabel(name, "hotel-label", lng, lat, 0.36));
 MAPLABELS.water.forEach(([name, lng, lat]) => addLabel(name, "water-label", lng, lat, 0.25));
 
 let selected = null;
@@ -496,7 +506,7 @@ function clusterEl(i) {
 }
 function layoutPins(tx, ty) {
   const order = typeof sorted !== "undefined" && sorted.length ? sorted : bars;
-  const R = 34 * (parseFloat(overlay.style.getPropertyValue("--pin")) || 1);
+  const R = 44 * (parseFloat(overlay.style.getPropertyValue("--pin")) || 1);
   const pos = new Map();
   const live = [];
   order.forEach((bar) => {
@@ -578,7 +588,7 @@ function renderNow() {
     lastZ = z;
     svg.style.setProperty("--z", z.toFixed(2));
   }
-  const pin = clamp(0.62 + 0.38 * ((view.s - 0.3) / 0.7), 0.62, 1);
+  const pin = clamp(0.8 + 0.2 * ((view.s - 0.3) / 0.7), 0.8, 1);
   if (Math.abs(pin - lastPin) >= 0.04) {
     lastPin = pin;
     overlay.style.setProperty("--pin", pin.toFixed(2));
@@ -597,7 +607,9 @@ function renderNow() {
   });
 }
 
-const ISSUES_URL = "https://github.com/Oliver-lota/ai-website/issues/new";
+const ICON_X = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+const ISSUES_URL ="https://github.com/Oliver-lota/ai-website/issues/new";
 function reportUrl(bar) {
   const body = [
     `Bar: ${bar.name} (${bar.address || "heimilisfang vantar"})`,
@@ -613,58 +625,62 @@ function reportUrl(bar) {
 function popupContent(bar) {
   const st = states.get(bar);
   popup.replaceChildren();
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "popup-close";
-  close.setAttribute("aria-label", "Loka");
-  close.textContent = "×";
-  close.addEventListener("click", () => select(null));
-  const h = document.createElement("h3");
-  h.textContent = bar.name;
-  const addr = document.createElement("div");
-  addr.textContent = bar.address;
   const now = icelandNow();
   const os = openStatus(bar, now);
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
   const mk = (parent) => (text, cls) => {
     if (!text) return;
-    const d = document.createElement("div");
-    if (cls) d.className = cls;
-    d.textContent = text;
-    parent.append(d);
+    parent.append(el("div", cls, text));
   };
-  const addLine = mk(popup);
 
-  // Aðalatriði: nafn, staðsetning, happy hour núna?, bjór/verð/stærð, happy hour-tímar, opnunartími
-  popup.append(close, h, addr);
-  const price = document.createElement("div");
-  price.className = "big";
-  price.textContent = st.price != null ? `${fmt(st.price)} kr.` : "Verð óþekkt";
-  const status = document.createElement("span");
-  status.className = st.kind === "happy" ? "chip chip-hh" : "chip";
-  status.textContent = st.kind === "happy" ? `Happy hour núna, til ${st.until}` : st.kind === "regular" ? "Venjulegt verð" : "Ekki happy hour";
-  const top = document.createElement("div");
-  top.className = "pop-price";
-  top.append(price, status);
+  // Haus: nafn og heimilisfang, lokunarhnappur
+  const close = el("button", "popup-close");
+  close.type = "button";
+  close.setAttribute("aria-label", "Loka");
+  close.innerHTML = ICON_X; // fastur SVG-texti, ekkert úr gögnum
+  close.addEventListener("click", () => select(null));
+  const head = el("div", "pop-head");
+  head.append(el("h3", null, bar.name), el("div", "pop-addr", bar.address));
+  popup.append(close, head);
+
+  // Verð: stórt merki í sama lit og á kortinu, og flipar um stöðu
+  const top = el("div", "pop-price");
+  const colour = colorOf(bar, st);
+  const big = el("div", `pop-big ${colour}`, st.price != null ? fmt(st.price) : "Verð óþekkt");
+  if (st.price != null) big.append(el("small", null, "kr."));
+  const tags = el("div", "pop-tags");
+  tags.append(el("span", st.kind === "happy" ? "tag tag-hh" : "tag",
+    st.kind === "happy" ? `Happy hour núna, til ${st.until}` : st.kind === "regular" ? "Venjulegt verð" : "Ekki happy hour"));
   const vchipP = verifiedChip(bar, st);
-  if (vchipP) {
-    const vc = document.createElement("span");
-    vc.className = `chip ${vchipP.cls}`;
-    vc.textContent = vchipP.text;
-    top.append(vc);
-  }
+  if (vchipP) tags.append(el("span", `tag ${vchipP.tag}`, vchipP.text));
+  top.append(big, tags);
   popup.append(top);
+
+  // Aðalatriði sem töfluraðir: bjór, hálfur lítri, happy hour, opnunartími
+  const facts = el("dl", "pop-facts");
+  const fact = (label, value, cls) => {
+    if (!value) return;
+    facts.append(el("dt", null, label), el("dd", cls, value));
+  };
   if (st.price != null) {
-    addLine([bar.beer, sizeText(bar)].filter(Boolean).join(" · "));
-    addLine(`≈ ${fmt(perLiter(bar, st) / 2)} kr. á 0,5 l`, "half");
+    fact("Bjór", [bar.beer, sizeText(bar)].filter(Boolean).join(" · "));
+    fact("Á 0,5 l", `≈ ${fmt(perLiter(bar, st) / 2)} kr.`);
   }
-  const hhText = bar.hh || (bar.happy || []).map((w) => `${w.days ? w.days.map((d) => ["sun", "mán", "þri", "mið", "fim", "fös", "lau"][d]).join("/") + " " : ""}${w.from}–${w.to}${w.price != null ? ` (${fmt(w.price)} kr.)` : ""}`).join(", ");
-  addLine(hhText ? `Happy hour: ${hhText}` : "Happy hour: ekki skráð", "hh");
+  const hhText = bar.hh || (bar.happy || []).map((w) => `${w.days ? w.days.map((d) => SHORT_DAYS[d]).join("/") + " " : ""}${w.from}–${w.to}${w.price != null ? ` (${fmt(w.price)} kr.)` : ""}`).join(", ");
+  fact("Happy hour", hhText || "Ekki skráð", hhText ? null : "muted");
   if (os) {
     const today = hoursRows(bar).find((r) => r.days.includes(now.dow));
-    addLine(`${openShort(os)}${today ? ` · ${today.text}` : ""}`, os.open ? "open-now" : "closed-now");
+    fact("Opið", `${openShort(os)}${today ? ` · ${today.text}` : ""}`, os.open ? "open-now" : "closed-now");
   } else {
-    addLine("Opnunartími ekki skráður", "upd");
+    fact("Opið", "Opnunartími ekki skráður", "muted");
   }
+  if (userPos) fact("Fjarlægð", `${distText(bar)} (bein lína)`);
+  popup.append(facts);
 
   // Allt annað er enn skráð en er falið undir „Nánar“
   const more = document.createElement("details");
@@ -690,7 +706,6 @@ function popupContent(bar) {
   } else {
     add2("Engin staðfest verð enn", "upd");
   }
-  if (userPos) add2(`Fjarlægð frá þér: ${distText(bar)} (í beinni línu)`, "upd");
   if (os) {
     const table = document.createElement("div");
     table.className = "hours";
@@ -710,9 +725,8 @@ function popupContent(bar) {
   report.href = reportUrl(bar);
   report.target = "_blank";
   report.rel = "noopener noreferrer";
-  report.textContent = "✎ Rangt verð eða tími? Láttu vita";
+  report.textContent = "Rangt verð eða tími? Láttu vita";
   more.append(report);
-  popup.append(more);
   more.addEventListener("toggle", () => placePopup());
 
   const links = document.createElement("div");
@@ -734,7 +748,7 @@ function popupContent(bar) {
     a.append(text);
     links.append(a);
   });
-  popup.append(links);
+  popup.append(links, more);
 }
 
 // Sprettglugginn er festur fyrir ofan merkið; hæðin fer eftir efninu.
@@ -749,6 +763,11 @@ function placePopup() {
   popup.style.maxHeight = `${room}px`;
   const h = Math.min(popup.offsetHeight, room);
   popup.style.marginTop = below ? "18px" : `${-(h + 18)}px`;
+  // Halda spjaldinu innan kortsins lárétt (á tölvu; í síma er það fest neðst)
+  const pinX = popupItem.x * view.s + mapEl.clientWidth / 2 - view.cx * view.s;
+  const width = popup.offsetWidth;
+  const left = Math.min(Math.max(pinX - width / 2, 8), mapEl.clientWidth - width - 8);
+  popup.style.marginLeft = `${(left - pinX).toFixed(1)}px`;
 }
 
 const pinOf = new Map(); // bar -> { button, item }
@@ -757,6 +776,15 @@ function select(bar) {
   if (selected) pinOf.get(selected).button.classList.remove("selected");
   selected = bar;
   layoutEl.classList.toggle("has-popup", !!bar);
+  // Valin röð í listanum er auðkennd; á tölvu er skrunað að henni
+  listEl.querySelectorAll(".bar-item.is-selected").forEach((row) => row.classList.remove("is-selected"));
+  if (bar) {
+    const row = listEl.querySelector(`.bar-item[data-bar="${bars.indexOf(bar)}"]`);
+    if (row) {
+      row.classList.add("is-selected");
+      if (!isPhone()) row.scrollIntoView({ block: "nearest" });
+    }
+  }
   if (!bar) {
     popup.hidden = true;
     return;
@@ -769,10 +797,21 @@ function select(bar) {
   popupItem.x = pin.item.x;
   popupItem.y = pin.item.y;
   // Í síma er spjaldið neðst á kortinu; færa kortið svo merkið sé ofar.
+  const h = mapEl.clientHeight;
+  const pinY = pin.item.y * view.s + h / 2 - view.cy * view.s;
   if (isPhone()) {
-    const h = mapEl.clientHeight;
-    const pinY = pin.item.y * view.s + h / 2 - view.cy * view.s;
     if (pinY > h * 0.4) view.cy += (pinY - h * 0.22) / view.s;
+  } else {
+    // Á tölvu er spjaldið fyrir ofan merkið: færa kortið svo spjaldið komist fyrir
+    popup.hidden = false;
+    popup.style.maxHeight = "none";
+    const want = Math.min(h - 48, popup.offsetHeight + 40);
+    if (pinY < want) view.cy -= (want - pinY) / view.s;
+    const w = mapEl.clientWidth;
+    const pinX = pin.item.x * view.s + w / 2 - view.cx * view.s;
+    const half = popup.offsetWidth / 2 + 16;
+    if (pinX < half) view.cx -= (half - pinX) / view.s;
+    else if (pinX > w - half) view.cx += (pinX - (w - half)) / view.s;
   }
   popup.hidden = false;
   placePopup();
@@ -786,7 +825,12 @@ bars.forEach((bar) => {
   button.title = bar.name;
   button.addEventListener("click", (e) => {
     e.stopPropagation();
+    // select() getur fært kortið svo spjaldið sjáist; sú hreyfing er gerð mjúklega
+    const from = { cx: view.cx, cy: view.cy, s: view.s };
     select(bar);
+    const to = { cx: view.cx, cy: view.cy, s: view.s };
+    Object.assign(view, from);
+    flyTo(to);
   });
   const item = addItem(button, bar.lng, bar.lat);
   pinOf.set(bar, { button, item });
@@ -834,65 +878,49 @@ function refresh() {
     const st = states.get(bar);
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "bar-item";
+    row.className = `bar-item${bar === selected ? " is-selected" : ""}`;
+    row.dataset.bar = String(bars.indexOf(bar));
 
     const os = openStatus(bar, now);
     const colour = colorOf(bar, st);
+    const span = (cls, text) => {
+      const node = document.createElement("span");
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    };
 
-    // Verðmerki til vinstri (eins og á kortinu)
-    const pill = document.createElement("span");
-    pill.className = `row-pin ${colour}${os && !os.open ? " closed" : ""}`;
-    pill.textContent = pinText(st);
+    // Verðmerki til vinstri (sami litur og á kortinu; gylltur hringur = happy hour)
+    const pill = span(`row-pin ${colour}${st.kind === "happy" ? " happy" : ""}${os && !os.open ? " closed" : ""}`, pinText(st));
     if (st.price != null) {
       const kr = document.createElement("small");
       kr.textContent = "kr";
       pill.append(kr);
     }
 
-    // Texti: nafn, heimilisfang, opið/lokað og litlir flipar
-    const mid = document.createElement("span");
-    mid.className = "row-main";
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = bar.name;
-    const meta = document.createElement("span");
-    meta.className = "meta";
-    meta.textContent = userPos ? `${bar.address} · ${distText(bar)}` : bar.address;
-    mid.append(name, meta);
-    if (st.price != null) {
-      const half = document.createElement("span");
-      half.className = "half";
-      half.textContent = `≈ ${fmt(perLiter(bar, st) / 2)} kr. á 0,5 l`;
-      mid.append(half);
-    }
-    if (os) {
-      const o = document.createElement("span");
-      o.className = `open-state ${os.open ? "is-open" : "is-closed"}`;
-      o.textContent = openShort(os);
-      mid.append(o);
-    }
-    const chips = document.createElement("span");
-    chips.className = "chips";
-    const chip = (text, cls) => {
-      const c = document.createElement("span");
-      c.className = `chip${cls ? " " + cls : ""}`;
-      c.textContent = text;
-      chips.append(c);
-    };
+    // Texti: nafn, heimilisfang; staða (opið, happy hour); smáa letrið (hálfur lítri, staðfest)
+    const mid = span("row-main");
+    mid.append(span("name", bar.name), span("meta", userPos ? `${bar.address} · ${distText(bar)}` : bar.address));
+
+    const status = span("row-status");
+    if (os) status.append(span(`open-state ${os.open ? "is-open" : "is-closed"}`, openShort(os)));
     if (st.kind === "happy") {
-      chip(`Happy hour til ${st.until}`, "chip-hh");
-    } else if (st.kind === "regular") {
-      chip("Venjulegt verð");
+      status.append(span("tag tag-hh", `Happy hour til ${st.until}`));
     } else {
-      chip(`Verð óþekkt · dæmigert ~${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)}`);
+      const next = nextHappyToday(bar, now);
+      if (next && next.price != null) status.append(span("tag tag-soon", `Happy hour ${inText(toMin(next.from) - now.min)}`));
+    }
+    if (status.childNodes.length) mid.append(status);
+
+    const fine = span("row-fine");
+    if (st.price != null) {
+      fine.append(span(null, `≈ ${fmt(perLiter(bar, st) / 2)} kr. á 0,5 l`));
+    } else {
+      fine.append(span(null, `Verð óþekkt · dæmigert ${fmt(TYPICAL_REGULAR.min)}–${fmt(TYPICAL_REGULAR.max)} kr.`));
     }
     const vchip = verifiedChip(bar, st);
-    if (vchip) chip(vchip.text, vchip.cls);
-    if (st.kind !== "happy") {
-      const next = nextHappyToday(bar, now);
-      if (next && next.price != null) chip(`Happy hour byrjar ${inText(toMin(next.from) - now.min)}`, "chip-soon");
-    }
-    mid.append(chips);
+    if (vchip) fine.append(span(vchip.cls, vchip.short));
+    mid.append(fine);
 
     row.append(pill, mid);
     row.addEventListener("click", () => {
@@ -940,14 +968,14 @@ function refresh() {
   }
   listEl.replaceChildren(...rows);
 
+  // Fyrirsögn lista: fjöldi staða sem sjást og hve margir eru á happy hour (núna eða á völdum tíma)
   const n = bars.filter((b) => states.get(b).kind === "happy").length;
   const hh = String(Math.floor(now.min / 60)).padStart(2, "0");
   const mm = String(now.min % 60).padStart(2, "0");
-  const nowWord = timeOverride ? "" : " núna";
-  const whenText = "";
-  hhCountEl.textContent = n
-    ? `${whenText}Kl. ${hh}:${mm}: ${n} ${n === 1 ? "bar er" : "barir eru"} á happy hour-verði${nowWord}.`
-    : `${whenText}Kl. ${hh}:${mm}: enginn bar á happy hour-verði${nowWord}.`;
+  const shown = visible.length;
+  const one = (k) => k % 10 === 1 && k % 100 !== 11; // íslenska: 1, 21, 31 … eru eintala
+  const when = timeOverride ? ` kl. ${hh}:${mm}` : " núna";
+  hhCountEl.textContent = `${shown} ${one(shown) ? "staður" : "staðir"} · ${n ? n : "enginn"} á happy hour${when}`;
 
   if (selected) {
     popupContent(selected);
@@ -971,13 +999,7 @@ function setSheet(name) {
     if (selected) placePopup();
   });
 }
-// Í síma fer leitarstikan inn í skúffuna (efst), á tölvu er hún fyrir ofan kortið.
-function placeToolbar() {
-  if (isPhone()) sheetEl.insertBefore(toolbarEl, listEl);
-  else layoutEl.before(toolbarEl);
-}
-placeToolbar();
-phoneQuery.addEventListener('change', placeToolbar);
+// Leitarstikan er alltaf efst í hliðarlistanum (tölva) eða skúffunni (sími), sjá index.html.
 document.getElementById('open-sheet').addEventListener('click', () => setSheet('half'));
 document.getElementById('sheet-close').addEventListener('click', () => setSheet('closed'));
 
@@ -1018,9 +1040,33 @@ function endSheetDrag() {
 }
 sheetHead.addEventListener('pointerup', endSheetDrag);
 sheetHead.addEventListener('pointercancel', endSheetDrag);
-// Tilkynningin er opin á tölvu en samanbrotin í síma.
+// Ljóst/dökkt útlit: ljóst er sjálfgefið; valið er geymt í vafranum (localStorage) ef það er leyft.
+const themeToggle = document.getElementById("theme-toggle");
+const themeColorMeta = document.getElementById("theme-color");
+function applyMode(dark) {
+  if (dark) document.documentElement.dataset.mode = "dark";
+  else delete document.documentElement.dataset.mode;
+  themeToggle.setAttribute("aria-pressed", String(dark));
+  themeToggle.setAttribute("aria-label", dark ? "Ljóst útlit" : "Dökkt útlit");
+  themeColorMeta.content = dark ? "#131417" : "#ffffff";
+}
+applyMode(document.documentElement.dataset.mode === "dark");
+themeToggle.addEventListener("click", () => {
+  const dark = document.documentElement.dataset.mode !== "dark";
+  applyMode(dark);
+  try { localStorage.setItem("mode", dark ? "dark" : "light"); } catch (err) { /* geymsla ekki leyfð */ }
+});
+
+// „Um verðin“ er lítill fellgluggi í hausnum; smellur utan hans eða Esc lokar honum.
 const noticeEl = document.getElementById("notice");
-noticeEl.open = !isPhone();
+document.addEventListener("click", (e) => {
+  if (noticeEl.open && !noticeEl.contains(e.target)) noticeEl.open = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (noticeEl.open) noticeEl.open = false;
+  else if (selected) select(null);
+});
 
 // Leit, röðun og staðsetning
 const searchEl = document.getElementById("search");
@@ -1074,9 +1120,9 @@ function applyWhen() {
   banner.hidden = !active;
   layoutEl.classList.toggle("has-when", active);
   if (active) {
-    document.getElementById("when-banner-text").textContent = `🕓 Sýni verð kl. ${whenTime.value}${timeOverride.dow == null ? " í dag" : ` á ${DAY_NAMES_IS[timeOverride.dow]}`} (ekki núna)`;
+    document.getElementById("when-banner-text").textContent = `Sýni verð kl. ${whenTime.value}${timeOverride.dow == null ? " í dag" : ` á ${DAY_NAMES_IS[timeOverride.dow]}`} (ekki núna)`;
   }
-  whenChip.textContent = active ? `🕓 ${whenTime.value}${timeOverride.dow == null ? "" : " · " + DAY_NAMES_IS[timeOverride.dow].slice(0, 3)}` : "🕓 Klukkan";
+  document.getElementById("when-chip-label").textContent = active ? `${whenTime.value}${timeOverride.dow == null ? "" : " · " + DAY_NAMES_IS[timeOverride.dow].slice(0, 3)}` : "Annar tími";
   refresh();
 }
 whenChip.addEventListener("click", () => {
@@ -1242,7 +1288,7 @@ mapEl.append(controls);
 
 const attribution = document.createElement("div");
 attribution.className = "attribution";
-attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v18";
+attribution.textContent = "Kortagögn © OpenStreetMap-þátttakendur · v19";
 mapEl.append(attribution);
 
 // Draga til að færa kortið; tveir fingur þysja (síminn)
@@ -1267,7 +1313,7 @@ mapEl.addEventListener("click", (e) => {
   }
 }, true);
 mapEl.addEventListener("pointerdown", (e) => {
-  if (e.target.closest(".popup, .zoom-controls")) return;
+  if (e.target.closest(".popup, .zoom-controls, .map-ui")) return;
   flight++;
   const onPin = !!e.target.closest(".price-pin");
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
